@@ -1,5 +1,10 @@
 # Publishing Reel Pilot on Google Play
 
+> **Not in use.** Reel Pilot is released on GitHub (and F-Droid, see [F-DROID.md](F-DROID.md)),
+> not on Google Play. This review is kept for if that changes. To go back to Play, the release
+> workflow would also need to build the bundle again (`bundleRelease`), and Play's upload key
+> could be the same as the GitHub release key, so the two kinds of install can update each other.
+
 Pre-launch review, 15 October 2026, build **1.5**. Since then the version lives in
 `version.properties` and releases are cut with `scripts/release.sh` (see
 [RELEASING.md](RELEASING.md)); the checklist below still applies to every Play upload.
@@ -43,9 +48,9 @@ onboarding without crashes. What's left:
 |---|---|---|
 | Store app name | `Reel Pilot: DM Reel Stepper` | 27 of 30 characters |
 | Name on the phone / launcher | `Reel Pilot` | `app_name` |
-| Icon | `store/play-icon-512.png` (512×512) | Same artwork as the adaptive launcher icon. Play rounds the corners itself |
-| Feature graphic | `store/feature-graphic-1024x500.jpg` | No transparency, as Play requires |
-| Phone screenshots | `store/screenshots/1-4` (1344×2688, JPEG) | Exactly 2:1, Play's maximum. Only Reel Pilot's own screens |
+| Icon | `fastlane/metadata/android/en-US/images/icon.png` (512×512) | Same artwork as the adaptive launcher icon. Play rounds the corners itself |
+| Feature graphic | `fastlane/metadata/android/en-US/images/featureGraphic.jpg` (1024×500) | No transparency, as Play requires |
+| Phone screenshots | `fastlane/metadata/android/en-US/images/phoneScreenshots/` (1344 wide, JPEG) | Play allows at most 2:1. Only Reel Pilot's own screens |
 | Short description | *Step through reels friends shared in your chats — next, previous, no scrolling.* | 79 of 80 characters |
 | Full description | Section 6 below | |
 | Category / tags | Tools | Pick tags in the Console |
@@ -156,7 +161,7 @@ onboarding without crashes. What's left:
 
 ### Store listing (Grow → Store presence → Main store listing)
 - [ ] Name, short description and full description (section 6).
-- [ ] Icon, feature graphic and the four screenshots from `store/`.
+- [ ] Icon, feature graphic and the four screenshots from `fastlane/metadata/android/en-US/images/`.
 - [ ] Category **Tools**, plus tags. Contact email (public). Website is optional.
 
 ### Release

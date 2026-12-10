@@ -1,13 +1,14 @@
 # Releasing Reel Pilot
 
-This is the maintainer's guide to the release cycle, from changelog entry to Google Play.
+This is the maintainer's guide to the release cycle, from changelog entry to a GitHub Release
+(and F-Droid, once the app is listed there; see [F-DROID.md](F-DROID.md)).
 
 ```text
 PRs land on main            scripts/release.sh minor          tag v1.6.0 pushed
 (each adds an Unreleased  → checks, bump, changelog,       → Release workflow: tests, signed
- changelog entry)            commit, tag, push                APK + AAB, checksums, GitHub Release
+ changelog entry)            commit, tag, push                APK, checksums, GitHub Release
                                                                         ↓
-                                                   upload reel-pilot-v1.6.0.aab to Google Play
+                                                  F-Droid (once listed) picks up the tag itself
 ```
 
 ## Versions
@@ -19,8 +20,8 @@ The version lives in [`version.properties`](../version.properties) as a
 - **MINOR:** new features and options, behavior changes that stay compatible.
 - **MAJOR:** changes users have to relearn, or dropping support (e.g. raising `minSdk`).
 
-Google Play needs a `versionCode` that grows with every upload. `app/build.gradle.kts` derives
-it from the version:
+Android only installs an update whose `versionCode` is higher than the installed one's.
+`app/build.gradle.kts` derives it from the version:
 
 ```text
 versionCode = MAJOR × 10000 + MINOR × 100 + PATCH
@@ -36,6 +37,10 @@ versionCode = MAJOR × 10000 + MINOR × 100 + PATCH
 So MINOR and PATCH must stay below 100; the build fails with a clear message otherwise (bump
 the next part instead: 1.5.99 is followed by 1.6.0). A pre-release suffix doesn't change the
 code: `1.6.0-rc.1` and `1.6.0` are both 10600.
+
+`version.properties` also states the code as a literal `versionCode=` line, for F-Droid's
+update checker, which reads files without running Gradle. The build fails if that line doesn't
+match the version, and the release script writes both.
 
 Versions 1.0 to 1.5 were shipped with two-part names and versionCodes 1 to 6. 1.5.0 maps to
 10500, so every later build still installs as an update over them.
@@ -60,7 +65,9 @@ Check what the build will use with `./gradlew -q printVersion`. Don't edit
   `--allow-empty-changelog`.
 
 `scripts/changelog-section.sh 1.6.0` prints one version's notes. The release workflow uses it
-for the GitHub release notes, and you can use it for the Play Store "What's new" text.
+for the GitHub release notes. For stable releases the release script also writes the notes as
+plain text, cut to F-Droid's 500 characters with a link to the full notes, to
+`fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`: F-Droid's "What's new".
 
 ## Cutting a release
 
@@ -90,12 +97,12 @@ What `scripts/release.sh` does, in order:
    `version.properties` and `CHANGELOG.md`, prints the plan and the tag message, and asks for
    confirmation (`--yes` skips the question; without a terminal `--yes` is required).
 3. **Checks:** `./gradlew testDebugUnitTest lintRelease assembleRelease` (`--skip-checks` to skip).
-4. **Release:** writes the two files, commits `chore(release): vX.Y.Z`, creates the annotated
+4. **Release:** writes the two files (and F-Droid's changelog file), commits `chore(release): vX.Y.Z`, creates the annotated
    tag `vX.Y.Z` whose message is the version's changelog notes, and pushes the branch and tag
    together with `git push --atomic` (unless `--no-push`).
 5. Prints the links to the running workflow and the release page.
 
-If anything fails before the commit, the two files are restored and nothing has changed. If
+If anything fails before the commit, the files are restored and nothing has changed. If
 the push fails, the commit and tag stay local and the script prints the command to retry the
 push and the command to undo.
 
@@ -121,9 +128,9 @@ become the tag message and the GitHub release notes, and the release is marked a
 pre-release. While the current version is a pre-release, `patch`/`minor`/`major` are refused;
 name the next version explicitly.
 
-A pre-release and its final release share a versionCode, and Google Play accepts each
-versionCode only once. Use pre-releases for testers who install from GitHub; for Play testing
-tracks, upload the final build to internal testing first and promote it from there.
+A pre-release and its final release share a versionCode. Android still installs the final
+release over the pre-release (an equal versionCode counts as a reinstall). F-Droid's recipe only
+follows stable tags, so pre-releases are for people who install from GitHub.
 
 ## What CI does
 
@@ -138,11 +145,11 @@ A newer push to the same pull request or branch cancels the older run.
 1. checks the tag name and that it equals `v` + `version.properties` at that commit;
 2. fails right away, with instructions, if any signing secret is missing;
 3. runs the unit tests;
-4. decodes the upload keystore to a temporary file, checks that the password and alias open
-   it, and builds `assembleRelease bundleRelease` signed with it (the keystore file is deleted
-   afterwards);
-5. verifies the APK signature with `apksigner` and the bundle with `jarsigner`;
-6. renames the outputs to `reel-pilot-vX.Y.Z.apk` / `.aab` and writes `SHA256SUMS.txt`;
+4. decodes the release keystore to a temporary file, checks that the password and alias open
+   it, and builds `assembleRelease` signed with it (the keystore file is deleted afterwards);
+5. verifies the APK signature with `apksigner`;
+6. renames the APK to `reel-pilot-vX.Y.Z.apk` (F-Droid's recipe downloads it by that name) and
+   writes `SHA256SUMS.txt`;
 7. keeps those plus the R8 `mapping.txt` as a workflow artifact for 90 days;
 8. creates the GitHub Release with notes from `scripts/changelog-section.sh`, an install note,
    and the signing certificate's SHA-256 fingerprint. Tags with a suffix (`v1.6.0-rc.1`) are
@@ -155,14 +162,16 @@ grouped PR for GitHub Actions.
 
 ## One-time setup: signing secrets
 
-Release builds are signed with the **upload key**. With Play App Signing, Google signs what it
-delivers with the app signing key and only checks that uploads come with your upload key.
+Release builds are signed with your **release key**. Android only updates an app from an APK
+signed with the same key, so every release must use this key, forever: if it's lost, users have
+to uninstall and reinstall to get updates.
 
-1. **Create the upload key** if you don't have one yet (keep the file and passwords backed up
-   in a password manager; Google can reset a lost upload key, but it takes time):
+1. **Create the release key** once, and keep the file and both passwords in a password manager.
+   There's no way to recover a lost key.
 
    ```sh
-   keytool -genkeypair -v -keystore ~/keys/reel-pilot-upload.jks -alias upload \
+   mkdir -p ~/keys
+   keytool -genkeypair -v -keystore ~/keys/reel-pilot-release.jks -alias release \
      -keyalg RSA -keysize 4096 -validity 10000
    ```
 
@@ -178,57 +187,53 @@ delivers with the app signing key and only checks that uploads come with your up
    |--------|-------|
    | `REEL_PILOT_KEYSTORE_BASE64` | the `.jks` file, base64-encoded |
    | `REEL_PILOT_KEYSTORE_PASSWORD` | the keystore password |
-   | `REEL_PILOT_KEY_ALIAS` | the key alias, e.g. `upload` |
+   | `REEL_PILOT_KEY_ALIAS` | the key alias, e.g. `release` |
    | `REEL_PILOT_KEY_PASSWORD` | the key password |
 
    Set them under Settings → Secrets and variables → Actions, or with the GitHub CLI. To paste
    the keystore by hand, copy its base64 form:
 
    ```sh
-   base64 -i ~/keys/reel-pilot-upload.jks | pbcopy   # macOS: now in the clipboard
-   base64 -w0 ~/keys/reel-pilot-upload.jks           # Linux: one line, copy it
+   base64 -i ~/keys/reel-pilot-release.jks | pbcopy   # macOS: now in the clipboard
+   base64 -w0 ~/keys/reel-pilot-release.jks           # Linux: one line, copy it
    ```
 
    Or pipe it straight into `gh`, and let `gh` prompt for the rest so the passwords stay out
    of your shell history:
 
    ```sh
-   base64 -i ~/keys/reel-pilot-upload.jks | gh secret set REEL_PILOT_KEYSTORE_BASE64   # macOS
-   base64 -w0 ~/keys/reel-pilot-upload.jks | gh secret set REEL_PILOT_KEYSTORE_BASE64  # Linux
+   base64 -i ~/keys/reel-pilot-release.jks | gh secret set REEL_PILOT_KEYSTORE_BASE64   # macOS
+   base64 -w0 ~/keys/reel-pilot-release.jks | gh secret set REEL_PILOT_KEYSTORE_BASE64  # Linux
    gh secret set REEL_PILOT_KEYSTORE_PASSWORD   # prompts for the value
-   gh secret set REEL_PILOT_KEY_ALIAS --body upload
+   gh secret set REEL_PILOT_KEY_ALIAS --body release
    gh secret set REEL_PILOT_KEY_PASSWORD        # prompts for the value
    gh secret list                               # should list all four
    ```
 
-4. **Check the certificate.** After the first release, compare the "Signing certificate
-   SHA-256" in the release notes with the upload key certificate shown in Play Console under
-   App integrity → App signing.
+4. **Note the certificate.** Every release's notes show its "Signing certificate SHA-256".
+   It identifies your builds from now on, and the F-Droid recipe needs it (lower case, no
+   colons). You can also read it from the keystore:
+   `keytool -list -v -keystore ~/keys/reel-pilot-release.jks -alias release`.
 
-Recommended repository settings:
+Repository settings that protect releases (in place since 2026-12-10; on a free account they
+only work while the repository is public):
 
-- Settings → Code security → enable **Private vulnerability reporting** (used by
-  [SECURITY.md](../SECURITY.md)).
-- Settings → Rules → add a tag ruleset for `v*` that only maintainers can create, update or
-  delete, so only maintainers can trigger signed releases.
-- Branch protection (or a ruleset) on `main` requiring the CI check.
+- **Private vulnerability reporting** is on (used by [SECURITY.md](../SECURITY.md)).
+- Ruleset **Release tags**: only admins can create, move or delete `v*` tags, so only admins
+  can trigger a signed release.
+- Ruleset **main**: the "Test, lint, assemble" CI check must pass, and force pushes and
+  deleting the branch are blocked. Admins can bypass it, which `scripts/release.sh` relies on
+  to push the release commit straight to `main`.
 - Optionally, move the four secrets into a `release` environment with required reviewers and
   add `environment: release` to the release job, so every signed build needs an approval.
 
-## Uploading to Google Play
+## F-Droid
 
-1. Wait for the Release workflow to finish, then download the bundle from the GitHub Release
-   page or with `gh release download v1.6.0 --pattern '*.aab'`.
-2. In Play Console, open the app → Test and release → pick a track (internal testing first is
-   a good habit, then Production) → **Create new release** → upload `reel-pilot-v1.6.0.aab`.
-   The R8 mapping file is inside the bundle, so Play deobfuscates crash reports on its own.
-3. Release notes: start from `scripts/changelog-section.sh 1.6.0`, shortened to Play's 500
-   characters.
-4. Review and roll out, preferably as a staged rollout.
-
-The APK on GitHub is signed with the upload key, the Play version with Google's app signing
-key. Users can't update one with the other; they have to uninstall first. The release notes
-say so. If the upload key is ever reset through Play, GitHub users have to reinstall once too.
+Once Reel Pilot is listed on F-Droid, a release needs nothing extra: F-Droid notices the new
+stable tag, builds the app from source, and checks that its build is identical to
+`reel-pilot-vX.Y.Z.apk` from the GitHub Release. If it is, F-Droid ships your signed APK, so
+GitHub and F-Droid installs update each other. The listing comes from `fastlane/` in this
+repository. Getting listed, and what to check, is in [F-DROID.md](F-DROID.md).
 
 ## Hotfixes
 
@@ -274,8 +279,8 @@ gh workflow run release.yml -f tag=v1.6.0
 
 Re-running is safe; if the GitHub Release already exists, its files and notes are replaced.
 
-**The tagged code itself is broken, and nothing was published** (no GitHub Release, nothing
-uploaded to Play): delete the tag, fix the code, and tag the same version again on the fixed
+**The tagged code itself is broken, and nothing was published** (no GitHub Release, and F-Droid
+hasn't built it): delete the tag, fix the code, and tag the same version again on the fixed
 commit. The release commit stays; `version.properties` already says 1.6.0.
 
 ```sh
@@ -288,8 +293,8 @@ git tag -d v1.6.0                                  # delete the local tag
 git push origin v1.6.0                             # starts the Release workflow again
 ```
 
-**A broken version was already published** (users downloaded it, or it's on Play): never
-reuse its version number or tag. Halt the rollout in Play Console if needed, mark the version
-in the changelog as `## [1.6.0] - 2026-11-02 [YANKED]` (Keep a Changelog's convention), and
-ship the fix as the next patch with `scripts/release.sh patch`. Play won't accept the same
-versionCode twice anyway.
+**A broken version was already published** (users downloaded it, or F-Droid built it): never
+reuse its version number or tag. Mark the version in the changelog as
+`## [1.6.0] - 2026-11-02 [YANKED]` (Keep a Changelog's convention), and ship the fix as the
+next patch with `scripts/release.sh patch`. Installed copies only update to a higher
+versionCode anyway.

@@ -11,8 +11,9 @@ usage() {
 Usage: scripts/release.sh <patch|minor|major|X.Y.Z[-pre]> [options]
 
 Bumps version.properties, moves the CHANGELOG.md "Unreleased" notes into a new version
-section, commits "chore(release): vX.Y.Z", creates the annotated tag vX.Y.Z and pushes
-the branch and tag together. The tag triggers the GitHub release workflow.
+section, writes them as F-Droid's "What's new" text (fastlane/.../changelogs/<versionCode>.txt),
+commits "chore(release): vX.Y.Z", creates the annotated tag vX.Y.Z and pushes the branch and
+tag together. The tag triggers the GitHub release workflow.
 
   patch | minor | major   bump that part of the current version (1.5.0 -> 1.5.1 / 1.6.0 / 2.0.0)
   X.Y.Z                   release exactly this version (must be newer than the current one)
@@ -99,6 +100,7 @@ SEMVER_RE='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[
 # State for the failure handler: what has been changed so far.
 STATE=''
 TMP=''
+NEW_FILES=''
 on_exit() {
   local rc=$?
   [ -n "$TMP" ] && rm -rf "$TMP"
@@ -106,6 +108,12 @@ on_exit() {
   case "$STATE" in
     files)
       git checkout -q HEAD -- version.properties CHANGELOG.md 2>/dev/null || true
+      if [ -n "$NEW_FILES" ]; then
+        # shellcheck disable=SC2086 # NEW_FILES holds paths without spaces
+        git rm -q --cached --ignore-unmatch -- $NEW_FILES 2>/dev/null || true
+        # shellcheck disable=SC2086
+        rm -f $NEW_FILES
+      fi
       warn "release aborted; version.properties and CHANGELOG.md were restored"
       ;;
     committed)
@@ -153,6 +161,8 @@ CURRENT=$(sed -n 's/^version=//p' version.properties | tr -d '[:space:]')
 [[ $CURRENT =~ $SEMVER_RE ]] || die "version.properties: '$CURRENT' is not a semantic version (MAJOR.MINOR.PATCH)"
 CUR_MAJOR=${BASH_REMATCH[1]} CUR_MINOR=${BASH_REMATCH[2]} CUR_PATCH=${BASH_REMATCH[3]} CUR_PRE=${BASH_REMATCH[4]}
 CUR_CORE="$CUR_MAJOR.$CUR_MINOR.$CUR_PATCH"
+CODE_LINES=$(grep -c '^versionCode=' version.properties || true)
+[ "$CODE_LINES" = 1 ] || die "version.properties must contain exactly one 'versionCode=' line (found $CODE_LINES); see the comment at its top"
 
 case "$BUMP" in
   patch | minor | major)
@@ -274,8 +284,12 @@ fi
 RELEASE_DATE=${RELEASE_DATE:-$(date +%Y-%m-%d)}
 [[ $RELEASE_DATE =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "RELEASE_DATE must look like YYYY-MM-DD (got '$RELEASE_DATE')"
 
-# New version.properties: replace only the version line, keep the comments.
-awk -v v="$NEXT" '/^version=/ { print "version=" v; next } { print }' version.properties >"$TMP/version.properties"
+# New version.properties: replace only the version and versionCode lines, keep the comments.
+awk -v v="$NEXT" -v code="$NEXT_CODE" '
+  /^version=/ { print "version=" v; next }
+  /^versionCode=/ { print "versionCode=" code; next }
+  { print }
+' version.properties >"$TMP/version.properties"
 
 # New CHANGELOG.md (stable releases only; pre-releases leave the notes under Unreleased).
 cp CHANGELOG.md "$TMP/CHANGELOG.md"
@@ -321,6 +335,64 @@ if [ "$PRERELEASE" = 0 ]; then
     die "could not rotate CHANGELOG.md (no '## [Unreleased]' heading?)"
 fi
 
+# F-Droid's "What's new" for this versionCode (stable releases only): the notes as plain text,
+# at most 500 characters (counted in bytes, to be safe). Users read it in the app store, so it
+# leads with Security, Fixed and Changed, then Added, Removed and Deprecated, and fits as many
+# whole entries as it can; if any are left out, it ends with a link to the full notes. A file
+# that already exists for this versionCode is kept.
+FASTLANE_CHANGELOG=''
+if [ "$PRERELEASE" = 0 ]; then
+  FASTLANE_CHANGELOG="fastlane/metadata/android/en-US/changelogs/$NEXT_CODE.txt"
+  if [ -e "$FASTLANE_CHANGELOG" ]; then
+    info "keeping the existing $FASTLANE_CHANGELOG"
+    FASTLANE_CHANGELOG=''
+  else
+    NOTES_URL=${REPO_URL:-}
+    [ -n "$NOTES_URL" ] || { [ -z "$GITHUB_SLUG" ] || NOTES_URL="https://github.com/$GITHUB_SLUG"; }
+    [ -z "$NOTES_URL" ] || NOTES_URL="$NOTES_URL/releases/tag/$TAG"
+    LC_ALL=C awk -v limit=500 -v more="$NOTES_URL" '
+      function clean(text,   link) {
+        gsub(/\*\*/, "", text); gsub(/`/, "", text)
+        while (match(text, /\[[^]]*\]\([^)]*\)/)) {
+          link = substr(text, RSTART + 1, RLENGTH - 1); sub(/\]\(.*$/, "", link)
+          text = substr(text, 1, RSTART - 1) link substr(text, RSTART + RLENGTH)
+        }
+        return text
+      }
+      function flush() { if (cur != "") { n++; items[n] = cur; heads[n] = section; cur = "" } }
+      /^### / { flush(); section = substr($0, 5); next }
+      /^[ \t]*$/ { flush(); next }
+      /^- / { flush(); cur = "- " clean(substr($0, 3)); next }
+      # A nested entry stays with its parent.
+      /^[ \t]+- / { line = $0; sub(/^[ \t]+- /, "", line); cur = cur "\n  - " clean(line); next }
+      { line = $0; sub(/^[ \t]+/, "", line); cur = (cur == "" ? clean(line) : cur " " clean(line)) }
+      END {
+        flush()
+        footer = (more == "" ? "" : "Full notes: " more)
+        reserve = (footer == "" ? 0 : length(footer) + 2)
+        # Sections in the order users care about; "" catches notes without a section heading.
+        k = split("Security|Fixed|Changed|Added|Removed|Deprecated|", order, "|")
+        out = ""; cut = 0
+        for (o = 1; o <= k; o++) {
+          started = 0
+          for (i = 1; i <= n; i++) {
+            if (heads[i] != order[o]) continue
+            head = (started || order[o] == "" ? "" : (out == "" ? "" : "\n") order[o] ":\n")
+            add = head items[i] "\n"
+            if (length(out add) + reserve > limit) { cut = 1; continue }
+            out = out add; started = 1
+          }
+        }
+        # Entries under any other heading are left out, and announced by the link.
+        for (i = 1; i <= n; i++) if (index("|Security|Fixed|Changed|Added|Removed|Deprecated||", "|" heads[i] "|") == 0) cut = 1
+        if (cut && footer != "") out = out (out == "" ? "" : "\n") footer "\n"
+        printf "%s", out
+      }
+    ' "$NOTES" >"$TMP/fastlane-changelog.txt"
+    [ -s "$TMP/fastlane-changelog.txt" ] || die "could not write the F-Droid changelog for $NEXT"
+  fi
+fi
+
 # Tag message: title line + the notes. Kept verbatim (git would strip "### Added" as comments).
 {
   printf 'Reel Pilot %s\n\n' "$NEXT"
@@ -344,6 +416,10 @@ if [ "$DRY_RUN" = 1 ]; then
   for f in version.properties CHANGELOG.md; do
     diff -u -L "a/$f" -L "b/$f" "$f" "$TMP/$f" | sed 's/^/    /' || true
   done
+  if [ -n "$FASTLANE_CHANGELOG" ]; then
+    info "new file $FASTLANE_CHANGELOG ($(wc -c <"$TMP/fastlane-changelog.txt" | tr -d ' ') bytes, F-Droid's limit is 500):"
+    sed 's/^/    /' "$TMP/fastlane-changelog.txt"
+  fi
 fi
 step "Tag message"
 sed 's/^/    /' "$TMP/tag-message.txt"
@@ -375,8 +451,13 @@ else
   info "+ update version.properties$([ "$PRERELEASE" = 0 ] && echo ' and CHANGELOG.md')"
   cp "$TMP/version.properties" version.properties
   cp "$TMP/CHANGELOG.md" CHANGELOG.md
+  if [ -n "$FASTLANE_CHANGELOG" ]; then
+    NEW_FILES="$FASTLANE_CHANGELOG"
+    mkdir -p "$(dirname "$FASTLANE_CHANGELOG")"
+    cp "$TMP/fastlane-changelog.txt" "$FASTLANE_CHANGELOG"
+  fi
 fi
-run git add -- version.properties CHANGELOG.md
+run git add -- version.properties CHANGELOG.md ${FASTLANE_CHANGELOG:+"$FASTLANE_CHANGELOG"}
 run git commit --quiet -m "chore(release): $TAG"
 [ "$DRY_RUN" = 1 ] || STATE=committed
 run git tag --annotate --cleanup=verbatim --file "$TMP/tag-message.txt" "$TAG"
@@ -398,8 +479,8 @@ if [ "$DRY_RUN" = 1 ]; then
 fi
 step "${GREEN}Released $TAG${RESET}"
 if [ "$PUSH" = 1 ]; then
-  info "The tag push starts the Release workflow, which tests, builds and signs the APK + AAB,"
-  info "and publishes them with checksums as a GitHub Release:"
+  info "The tag push starts the Release workflow, which tests, builds and signs the APK,"
+  info "and publishes it with checksums as a GitHub Release:"
   [ -z "$WEB" ] || info "  workflow: $WEB/actions/workflows/release.yml"
   [ -z "$WEB" ] || info "  release:  $WEB/releases/tag/$TAG"
 elif [ -n "$ORIGIN_URL" ]; then
@@ -409,4 +490,3 @@ elif [ -n "$ORIGIN_URL" ]; then
 else
   info "Nothing was pushed: add an 'origin' remote, then push $BRANCH and $TAG."
 fi
-info "Google Play: upload reel-pilot-$TAG.aab from the release (docs/RELEASING.md)."

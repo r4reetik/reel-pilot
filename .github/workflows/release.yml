@@ -71,7 +71,7 @@ jobs:
             [ -n "${!name}" ] || missing+=("$name")
           done
           if [ ${#missing[@]} -gt 0 ]; then
-            echo "::error title=Release signing is not configured::Missing Actions secret(s): ${missing[*]}. Releases must be signed with the Play upload key. Add the secrets (Settings > Secrets and variables > Actions, or 'gh secret set', see docs/RELEASING.md > One-time setup), then re-run this workflow."
+            echo "::error title=Release signing is not configured::Missing Actions secret(s): ${missing[*]}. Releases must be signed with the release key. Add the secrets (Settings > Secrets and variables > Actions, or 'gh secret set', see docs/RELEASING.md > One-time setup), then re-run this workflow."
             {
               echo "### Release signing is not configured"
               echo
@@ -96,12 +96,12 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
 
-      - name: Decode the upload keystore
+      - name: Decode the release keystore
         env:
           REEL_PILOT_KEYSTORE_BASE64: ${{ secrets.REEL_PILOT_KEYSTORE_BASE64 }}
           REEL_PILOT_KEYSTORE_PASSWORD: ${{ secrets.REEL_PILOT_KEYSTORE_PASSWORD }}
           REEL_PILOT_KEY_ALIAS: ${{ secrets.REEL_PILOT_KEY_ALIAS }}
-          KEYSTORE: ${{ runner.temp }}/upload.jks
+          KEYSTORE: ${{ runner.temp }}/release.jks
         run: |
           umask 077
           if ! printf '%s' "$REEL_PILOT_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE"; then
@@ -109,30 +109,29 @@ jobs:
             exit 1
           fi
           if ! keytool -list -keystore "$KEYSTORE" -storepass:env REEL_PILOT_KEYSTORE_PASSWORD -alias "$REEL_PILOT_KEY_ALIAS" > /dev/null; then
-            echo "::error title=Upload keystore rejected::keytool could not open the keystore with REEL_PILOT_KEYSTORE_PASSWORD, or it has no key named by REEL_PILOT_KEY_ALIAS. Check those secrets."
+            echo "::error title=Release keystore rejected::keytool could not open the keystore with REEL_PILOT_KEYSTORE_PASSWORD, or it has no key named by REEL_PILOT_KEY_ALIAS. Check those secrets."
             exit 1
           fi
 
-      - name: Build signed APK and App Bundle
+      - name: Build signed APK
         env:
-          REEL_PILOT_KEYSTORE_FILE: ${{ runner.temp }}/upload.jks
+          REEL_PILOT_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           REEL_PILOT_KEYSTORE_PASSWORD: ${{ secrets.REEL_PILOT_KEYSTORE_PASSWORD }}
           REEL_PILOT_KEY_ALIAS: ${{ secrets.REEL_PILOT_KEY_ALIAS }}
           REEL_PILOT_KEY_PASSWORD: ${{ secrets.REEL_PILOT_KEY_PASSWORD }}
         # No configuration cache, so the signing passwords aren't written into a cache entry.
-        run: ./gradlew --no-configuration-cache assembleRelease bundleRelease
+        run: ./gradlew --no-configuration-cache assembleRelease
 
       - name: Remove the keystore
         if: ${{ always() }}
-        run: rm -f "$RUNNER_TEMP/upload.jks"
+        run: rm -f "$RUNNER_TEMP/release.jks"
 
-      - name: Verify signatures
+      - name: Verify the signature
         id: verify
         run: |
           apk=app/build/outputs/apk/release/app-release.apk
-          aab=app/build/outputs/bundle/release/app-release.aab
-          if [ ! -f "$apk" ] || [ ! -f "$aab" ]; then
-            echo "::error title=Signed outputs missing::Expected $apk and $aab. Found: $(ls app/build/outputs/apk/release/ app/build/outputs/bundle/release/ | tr '\n' ' ')"
+          if [ ! -f "$apk" ]; then
+            echo "::error title=Signed APK missing::Expected $apk. Found: $(ls app/build/outputs/apk/release/ | tr '\n' ' ')"
             exit 1
           fi
           sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
@@ -144,20 +143,12 @@ jobs:
             echo "::error title=APK not signed::apksigner printed no signer certificate for $apk."
             exit 1
           fi
-          # Capture first: grep -q quitting early would SIGPIPE jarsigner and trip pipefail.
-          jarsigner -verify "$aab" > "$RUNNER_TEMP/jarsigner.txt" 2>&1 || true
-          if ! grep -qx 'jar verified.' "$RUNNER_TEMP/jarsigner.txt"; then
-            head -n 20 "$RUNNER_TEMP/jarsigner.txt"
-            echo "::error title=App Bundle not signed::jarsigner could not verify $aab."
-            exit 1
-          fi
           echo "cert=$cert" >> "$GITHUB_OUTPUT"
 
       - name: Collect release files
         run: |
           mkdir dist
           cp app/build/outputs/apk/release/app-release.apk "dist/reel-pilot-$TAG.apk"
-          cp app/build/outputs/bundle/release/app-release.aab "dist/reel-pilot-$TAG.aab"
           (cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - name: Keep the build as a workflow artifact
@@ -187,9 +178,9 @@ jobs:
             echo
             echo "---"
             echo
-            echo "**Install:** download \`reel-pilot-$TAG.apk\` (Android 13 or newer). The \`.aab\` is the Google Play upload bundle."
-            echo "Google Play delivers the app signed with a different key, so this APK can't update a Play install"
-            echo "(or the other way round): uninstall one before installing the other."
+            echo "**Install:** download \`reel-pilot-$TAG.apk\` and open it (Android 13 or newer). Later releases install over it as updates."
+            echo "A copy signed with a different key (one you built yourself, or an F-Droid build signed by F-Droid) has to be"
+            echo "uninstalled first."
             echo
             echo "**Verify:** \`sha256sum -c SHA256SUMS.txt\`. Signing certificate SHA-256: \`$CERT\`"
           } >> "$notes"
@@ -217,5 +208,4 @@ jobs:
             echo "- Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
             echo "- Pre-release: $PRERELEASE"
             echo "- Signing certificate SHA-256: \`$CERT\`"
-            echo "- Google Play: upload \`reel-pilot-$TAG.aab\` (docs/RELEASING.md)"
           } >> "$GITHUB_STEP_SUMMARY"

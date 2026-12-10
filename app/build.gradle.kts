@@ -11,7 +11,7 @@ plugins {
 // ---- Version ----------------------------------------------------------------------------
 // Single source of truth: version.properties at the repo root (`version=MAJOR.MINOR.PATCH`,
 // optionally with a pre-release suffix such as `-rc.1`). scripts/release.sh bumps it; see
-// docs/RELEASING.md. Play needs a strictly increasing versionCode, so it is derived:
+// docs/RELEASING.md. Updates need a strictly increasing versionCode, so it is derived:
 //   versionCode = MAJOR * 10000 + MINOR * 100 + PATCH        (1.5.0 -> 10500)
 // which is why MINOR and PATCH must stay below 100. A pre-release suffix doesn't change the
 // code (1.6.0-rc.1 and 1.6.0 are both 10600). Builds before 1.5.0 used codes 1..6.
@@ -22,7 +22,7 @@ val appVersionName: String = run {
     Properties().apply { load(text.reader()) }.getProperty("version")?.trim()
         ?: throw GradleException("version.properties has no `version=` entry (expected e.g. `version=1.5.0`).")
 }
-val appVersionCode: Int = run {
+val derivedVersionCode: Int = run {
     val semver = Regex("""(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?""")
     val parts = semver.matchEntire(appVersionName)?.groupValues?.subList(1, 4)?.map { it.toLongOrNull() }
     if (parts == null || parts.any { it == null }) {
@@ -39,9 +39,27 @@ val appVersionCode: Int = run {
         )
     }
     val code = major * 10_000 + minor * 100 + patch
-    // Google Play's ceiling for versionCode.
-    if (code > 2_100_000_000L) throw GradleException("versionCode $code for $appVersionName exceeds Play's limit.")
+    // The largest versionCode Android tools and app stores accept.
+    if (code > 2_100_000_000L) throw GradleException("versionCode $code for $appVersionName is too large.")
     code.toInt()
+}
+
+// version.properties also states the versionCode as a literal (`versionCode=10500`), for tools
+// that read it without running Gradle, such as F-Droid's update checker. It must match.
+val appVersionCode: Int = run {
+    val text = providers.fileContents(versionFile).asText.get()
+    val stated = Properties().apply { load(text.reader()) }.getProperty("versionCode")?.trim()
+        ?: throw GradleException(
+            "version.properties has no `versionCode=` entry. Add `versionCode=$derivedVersionCode` " +
+                "(MAJOR * 10000 + MINOR * 100 + PATCH for $appVersionName); scripts/release.sh keeps it in step.",
+        )
+    if (stated != derivedVersionCode.toString()) {
+        throw GradleException(
+            "version.properties: `versionCode=$stated` doesn't match `version=$appVersionName`, which gives " +
+                "$derivedVersionCode. Fix the file, or let scripts/release.sh write both lines.",
+        )
+    }
+    derivedVersionCode
 }
 
 tasks.register("printVersion") {
@@ -56,14 +74,14 @@ tasks.register("printVersion") {
     }
 }
 
-// ---- Release signing (Play upload key) --------------------------------------------------
+// ---- Release signing ---------------------------------------------------------------------
 // Each value is looked up in this order, first hit wins:
 //   1. environment (CI): REEL_PILOT_KEYSTORE_FILE, REEL_PILOT_KEYSTORE_PASSWORD,
 //      REEL_PILOT_KEY_ALIAS, REEL_PILOT_KEY_PASSWORD (see .github/workflows/release.yml);
 //   2. keystore.properties at the repo root: git-ignored, never committed (see
 //      keystore.properties.example).
 // With no keystore file from either source, release builds are produced unsigned. That is fine
-// for local checks and CI, but Play and sideloading need a build signed with the upload key.
+// for local checks and CI, but releases must be signed with the release key.
 val keystoreProps = Properties().apply {
     providers.fileContents(layout.settingsDirectory.file("keystore.properties")).asText.orNull
         ?.let { load(it.reader()) }
@@ -73,15 +91,15 @@ fun signingValue(envName: String, propName: String): String? =
     providers.environmentVariable(envName).orNull?.takeIf { it.isNotBlank() }
         ?: keystoreProps.getProperty(propName)?.trim()?.takeIf { it.isNotEmpty() }
 
-val uploadStorePath = signingValue("REEL_PILOT_KEYSTORE_FILE", "storeFile")
-val uploadStorePassword = signingValue("REEL_PILOT_KEYSTORE_PASSWORD", "storePassword")
-val uploadKeyAlias = signingValue("REEL_PILOT_KEY_ALIAS", "keyAlias")
-val uploadKeyPassword = signingValue("REEL_PILOT_KEY_PASSWORD", "keyPassword")
-if (uploadStorePath != null) {
+val releaseStorePath = signingValue("REEL_PILOT_KEYSTORE_FILE", "storeFile")
+val releaseStorePassword = signingValue("REEL_PILOT_KEYSTORE_PASSWORD", "storePassword")
+val releaseKeyAlias = signingValue("REEL_PILOT_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = signingValue("REEL_PILOT_KEY_PASSWORD", "keyPassword")
+if (releaseStorePath != null) {
     val missing = listOfNotNull(
-        "keystore password (REEL_PILOT_KEYSTORE_PASSWORD / storePassword)".takeIf { uploadStorePassword == null },
-        "key alias (REEL_PILOT_KEY_ALIAS / keyAlias)".takeIf { uploadKeyAlias == null },
-        "key password (REEL_PILOT_KEY_PASSWORD / keyPassword)".takeIf { uploadKeyPassword == null },
+        "keystore password (REEL_PILOT_KEYSTORE_PASSWORD / storePassword)".takeIf { releaseStorePassword == null },
+        "key alias (REEL_PILOT_KEY_ALIAS / keyAlias)".takeIf { releaseKeyAlias == null },
+        "key password (REEL_PILOT_KEY_PASSWORD / keyPassword)".takeIf { releaseKeyPassword == null },
     )
     // Not fatal here, so debug builds keep working; signing the release fails later with AGP's error.
     if (missing.isNotEmpty()) logger.warn("Release signing is incomplete, missing: ${missing.joinToString()}.")
@@ -100,8 +118,8 @@ android {
         applicationId = "com.r4reetik.reelpilot"
         minSdk = 33
         targetSdk = 36
-        // From version.properties (see the top of this file). Play requires a strictly
-        // increasing versionCode for every upload.
+        // From version.properties (see the top of this file). Android only installs an update
+        // with a higher versionCode.
         versionCode = appVersionCode
         versionName = appVersionName
 
@@ -109,14 +127,14 @@ android {
     }
 
     signingConfigs {
-        if (uploadStorePath != null) {
-            create("upload") {
+        if (releaseStorePath != null) {
+            create("release") {
                 // Relative paths are resolved against the repo root.
-                storeFile = File(uploadStorePath).takeIf { it.isAbsolute }
-                    ?: layout.settingsDirectory.file(uploadStorePath).asFile
-                storePassword = uploadStorePassword
-                keyAlias = uploadKeyAlias
-                keyPassword = uploadKeyPassword
+                storeFile = File(releaseStorePath).takeIf { it.isAbsolute }
+                    ?: layout.settingsDirectory.file(releaseStorePath).asFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
@@ -133,8 +151,15 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (uploadStorePath != null) signingConfig = signingConfigs.getByName("upload")
+            if (releaseStorePath != null) signingConfig = signingConfigs.getByName("release")
         }
+    }
+
+    // AGP otherwise adds a "Dependency metadata" block, encrypted for Google Play, to the APK's
+    // signing block. It's only useful to Play, and F-Droid's checks flag it as an opaque blob.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     compileOptions {

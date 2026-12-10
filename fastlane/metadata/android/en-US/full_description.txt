@@ -1,0 +1,15 @@
+Friends send you reels in an Instagram chat, and watching them means scrolling up, tapping one, going back, scrolling again… Reel Pilot turns that into Next and Previous.
+
+• Open a reel from any chat, then step to the next or previous one people shared with you. Each opens full screen.
+• Two control styles: a small floating button and pill you can drag anywhere, or your volume keys with nothing drawn on screen.
+• Tap › twice to skip ahead; the arrows dim when you reach the newest or oldest reel.
+• Posts too, if you like: turn on "Detect posts" to step through shared posts as well.
+• "Unreacted only": in one-to-one chats, step through just the reels you haven't reacted to yet.
+• Only what was shared with you: reels you sent, quoted replies and story reactions are skipped.
+• Shows the reaction you left on each reel.
+
+Private by design: Reel Pilot has no internet permission, collects nothing and has no ads or analytics. It uses Android's accessibility service only inside the Instagram app, only to find shared reels and open the one you ask for, and only when you press a control. Its settings never leave your phone, not even in backups.
+
+Setup: after installing, Android 13 and newer treats the accessibility permission as a "restricted setting" for apps not installed from Google Play. The app walks you through allowing it (App info → ⋮ → Allow restricted settings), then through turning on the service.
+
+Requires the Instagram app, which is proprietary (hence the "non-free dependency" label). Reel Pilot is not affiliated with Instagram or Meta, and it stops working for a while whenever Instagram changes its layout until an update adapts to it.

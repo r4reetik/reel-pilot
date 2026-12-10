@@ -74,7 +74,7 @@ app; to keep your installed copy, run them with `./gradlew installDebug installD
 and `adb shell am instrument -w com.r4reetik.reelpilot.test/androidx.test.runner.AndroidJUnitRunner`.
 
 Release builds (`./gradlew assembleRelease`) are minified with R8 and come out unsigned
-unless an upload key is configured; see [docs/RELEASING.md](docs/RELEASING.md).
+unless a release key is configured; see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Branches, commits and pull requests
 

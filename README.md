@@ -199,9 +199,10 @@ scripts/release.sh minor --dry-run
 The script runs the checks, bumps `version.properties` (the Android `versionCode` is
 derived from it), turns the changelog's **Unreleased** notes into the release notes,
 commits, tags and pushes. The tag triggers a GitHub Actions workflow that builds and signs
-the APK and the Play bundle and publishes a GitHub Release. Full guide:
-[docs/RELEASING.md](docs/RELEASING.md). Google Play specifics:
-[docs/PLAY_STORE.md](docs/PLAY_STORE.md). Store graphics are in [`store/`](store/).
+the APK and publishes a GitHub Release. Full guide: [docs/RELEASING.md](docs/RELEASING.md).
+F-Droid: the listing (texts, icon, screenshots) is in
+[`fastlane/metadata/android/en-US/`](fastlane/metadata/android/en-US/), and getting listed is
+described in [docs/F-DROID.md](docs/F-DROID.md).
 
 ---
 

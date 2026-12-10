@@ -26,8 +26,8 @@ body:
     attributes:
       label: Installed from
       options:
-        - Google Play
         - GitHub release APK
+        - F-Droid
         - Built from source
     validations:
       required: true

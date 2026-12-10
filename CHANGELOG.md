@@ -25,8 +25,12 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
 - Continuous integration on GitHub Actions: unit tests, Android lint and a debug APK for
   every push to `main` and every pull request.
 - Release automation: `scripts/release.sh` bumps the version, rotates this changelog, commits
-  and tags; a pushed tag builds, signs and checksums the APK and Play bundle and publishes
-  them as a GitHub Release.
+  and tags; a pushed tag builds, signs and checksums the APK and publishes it as a GitHub
+  Release.
+- Ready for F-Droid: a store listing in `fastlane/`, a "What's new" text per release, and a
+  release build that comes out identical on every build, so F-Droid can verify and ship the
+  signed APK from GitHub. Release APKs no longer carry Google's encrypted "Dependency metadata"
+  block.
 - MIT license, contribution guide, code of conduct, security policy, and issue and pull
   request templates.
 
@@ -54,7 +58,8 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
   they're done. Warning and pink text have better contrast.
 - The version now lives in `version.properties` as a semantic version, and the Android
   `versionCode` is derived from it (`major × 10000 + minor × 100 + patch`, so 1.5.0 is
-  10500). It only ever grows, so updates still install over every earlier build.
+  10500). It only ever grows, so updates still install over every earlier build. The file
+  also states the `versionCode` itself, for tools like F-Droid's update checker.
 - Release builds can be signed from environment variables (for CI) as well as from
   `keystore.properties`.
 

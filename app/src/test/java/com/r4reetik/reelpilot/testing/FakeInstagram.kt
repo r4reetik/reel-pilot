@@ -3,6 +3,8 @@ package com.r4reetik.reelpilot.testing
 import com.r4reetik.reelpilot.core.Bounds
 import com.r4reetik.reelpilot.instagram.MediaType
 import com.r4reetik.reelpilot.nav.Device
+import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.roundToInt
 
 /**
@@ -10,7 +12,8 @@ import kotlin.math.roundToInt
  * on the JVM. It produces view trees shaped like Instagram 458's (same ids, nesting and
  * geometry as the `ig458_*` fixtures) and reacts to what the Navigator does:
  *
- *  - The message list scrolls by pages (animated over [SCROLL_ANIM_MS]), jumps to a row
+ *  - The message list scrolls by pages (animated over [SCROLL_ANIM_MS]; a Compose list on a
+ *    spring, see [SPRING_OMEGA]), jumps to a row
  *    (instant; the row lands at the bottom, like Instagram's list), and shows a card on
  *    request (instant, minimal scroll). Off-screen neighbours stay attached with inverted,
  *    fully clipped bounds, as on a real device.
@@ -113,6 +116,9 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
     private var animStart = 0L
     private var animEnd = 0L
 
+    /** The running animation is Compose's spring rather than a linear scroll. */
+    private var springing = false
+
     // ---- What the Navigator did --------------------------------------------------------
     val taps = ArrayList<Pair<Float, Float>>()
     var pageScrolls = 0
@@ -123,6 +129,17 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
         private set
     var backs = 0
         private set
+
+    /** Taps that landed on a list still scrolling, which only stopped it. */
+    var swallowedTaps = 0
+        private set
+
+    /** When each tap and each page scroll happened (virtual ms). */
+    val tapTimes = ArrayList<Long>()
+    val pageScrollTimes = ArrayList<Long>()
+
+    /** How stiff the Compose spring is (rad/s); lower is a slower scroll. */
+    var springOmega = SPRING_OMEGA
 
     /** Shares opened in the viewer, in order. */
     val opened = ArrayList<Share>()
@@ -223,9 +240,11 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
 
     override fun tap(x: Float, y: Float, durationMs: Long): Boolean {
         taps.add(x to y)
+        tapTimes.add(clock.now())
         if (screen != Thread) return true
         if (clock.now() < animEnd) {
             // A finger on a moving list stops it; nothing opens.
+            swallowedTaps++
             val s = currentS()
             setS(s)
             return true
@@ -270,6 +289,12 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
     private fun currentS(): Int {
         val now = clock.now()
         if (now >= animEnd) return sTo
+        if (springing) {
+            // Critically damped: what's left of the move after t seconds.
+            val t = (now - animStart) / 1000.0
+            val left = (sTo - sFrom) * (1 + springOmega * t) * exp(-springOmega * t)
+            return (sTo - left).roundToInt()
+        }
         val f = (now - animStart).toFloat() / (animEnd - animStart)
         return (sFrom + (sTo - sFrom) * f).roundToInt()
     }
@@ -280,11 +305,23 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
         animEnd = 0
     }
 
-    private fun animateTo(target: Int) {
+    private fun animateTo(target: Int, spring: Boolean = false) {
         sFrom = currentS()
         sTo = target.coerceIn(0, maxS())
         animStart = clock.now()
-        animEnd = animStart + SCROLL_ANIM_MS
+        springing = spring
+        animEnd = animStart + if (spring) springMs(abs(sTo - sFrom)) else SCROLL_ANIM_MS
+    }
+
+    /**
+     * How long Compose's spring runs for a move of [distance] px: until less than
+     * [SPRING_THRESHOLD_PX] is left. It looks still ~100 ms before that (under half a pixel).
+     */
+    private fun springMs(distance: Int): Long {
+        if (distance == 0) return 0
+        var u = 0.0
+        while ((1 + u) * exp(-u) * distance > SPRING_THRESHOLD_PX) u += 0.01
+        return (u / springOmega * 1000).toLong() + 1
     }
 
     private fun totalHeight(): Int = messages.sumOf { it.height } + GAP * (messages.size - 1).coerceAtLeast(0)
@@ -363,8 +400,8 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
         // Compose scrolls by the list's whole height, which runs on under the header and composer.
         val page = if (compose) composePage else PAGE
         return when (action) {
-            NodeAction.ScrollForward -> if (s <= 0) false else true.also { pageScrolls++; animateTo(s - page) }
-            NodeAction.ScrollBackward -> if (s >= maxS()) false else true.also { pageScrolls++; animateTo(s + page) }
+            NodeAction.ScrollForward -> if (s <= 0) false else true.also { pageScroll(); animateTo(s - page, spring = compose) }
+            NodeAction.ScrollBackward -> if (s >= maxS()) false else true.also { pageScroll(); animateTo(s + page, spring = compose) }
             is NodeAction.ScrollToRow -> {
                 val index = messages.size - 1 - action.row
                 if (compose || !reportsRows || !supportsJump || index !in messages.indices) return false
@@ -380,6 +417,11 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
             }
             NodeAction.ShowOnScreen -> false
         }
+    }
+
+    private fun pageScroll() {
+        pageScrolls++
+        pageScrollTimes.add(clock.now())
     }
 
     private fun showOnScreen(msg: Msg): Boolean {
@@ -399,8 +441,8 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
         val card = cardRect(share, layout().first { it.first === share }.second)
         val s = currentS()
         when {
-            card.top < COMPOSE_LIST.top -> setS(s + (COMPOSE_LIST.top - card.top))
-            card.bottom > COMPOSE_LIST.bottom -> setS(s - (card.bottom - COMPOSE_LIST.bottom))
+            card.top < COMPOSE_LIST.top -> animateTo(s + (COMPOSE_LIST.top - card.top), spring = true)
+            card.bottom > COMPOSE_LIST.bottom -> animateTo(s - (card.bottom - COMPOSE_LIST.bottom), spring = true)
         }
         return true
     }
@@ -649,6 +691,14 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
         const val ATTACH_MARGIN = 300
 
         const val SCROLL_ANIM_MS = 250L
+
+        /**
+         * Compose's default scroll spring (stiffness 1500, no bounce), which it runs until
+         * [SPRING_THRESHOLD_PX] is left: a page takes ~390 ms. Measured on the emulator, taps
+         * up to 400 ms after a page scroll began were swallowed, from 429 ms on they opened.
+         */
+        const val SPRING_OMEGA = 38.73
+        const val SPRING_THRESHOLD_PX = 0.01
         const val OPEN_DELAY_MS = 320L
         const val BACK_DELAY_MS = 180L
         const val LOAD_DELAY_MS = 900L

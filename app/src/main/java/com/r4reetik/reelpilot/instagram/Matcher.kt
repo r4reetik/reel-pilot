@@ -35,9 +35,27 @@ object Matcher {
      */
     fun isInDmThread(root: UiNode?): Boolean {
         root ?: return false
-        if (!has(root, IgIds.MESSAGE_LIST) && !has(root, IgIds.MESSAGE_LIST_COMPOSE)) return false
+        if (!hasChatList(root)) return false
         return has(root, IgIds.COMPOSER_INPUT) || has(root, IgIds.THREAD_HEADER) || has(root, IgIds.COMPOSER_BAR)
     }
+
+    /** Either chat's message list is on screen: the kind seen last is looked for first. */
+    private fun hasChatList(root: UiNode): Boolean {
+        val first = if (composeSeenLast) IgIds.MESSAGE_LIST_COMPOSE else IgIds.MESSAGE_LIST
+        val second = if (composeSeenLast) IgIds.MESSAGE_LIST else IgIds.MESSAGE_LIST_COMPOSE
+        if (has(root, first)) return true
+        if (!has(root, second)) return false
+        composeSeenLast = !composeSeenLast
+        return true
+    }
+
+    /**
+     * Whether the last chat list found was the Compose one. Only decides which of the two
+     * lists is looked for first: every id search is a call into Instagram that walks its
+     * whole view tree (~2 ms each), and a look makes several.
+     */
+    @Volatile
+    private var composeSeenLast = false
 
     /** Is any of Instagram's reel viewers open (DM or feed)? Diagnostics only. */
     fun isReelViewerOpen(root: UiNode?): Boolean =
@@ -115,7 +133,7 @@ object Matcher {
     fun looksLikeGroupThread(root: UiNode?): Boolean {
         root ?: return false
         // The Compose chat: by its structure (it has no ids).
-        if (!has(root, IgIds.MESSAGE_LIST)) findThreadScrollable(root)?.let { return ComposeChat.looksLikeGroup(it) }
+        findThreadScrollable(root)?.takeIf(::isComposeList)?.let { return ComposeChat.looksLikeGroup(it) }
         if (has(root, IgIds.REACTORS) || has(root, IgIds.GROUP_SEEN)) return true
         // Legacy (pre-v458) header: an outer avatar plus two stacked member avatars.
         if (all(root, IgIds.HEADER_AVATAR_LEGACY).size >= 3) return true
@@ -131,8 +149,11 @@ object Matcher {
      */
     fun findThreadScrollable(root: UiNode?): UiNode? {
         root ?: return null
-        first(root, IgIds.MESSAGE_LIST)?.let { return it }
-        return first(root, IgIds.MESSAGE_LIST_COMPOSE)?.let(ComposeChat::listIn)
+        val classic = { first(root, IgIds.MESSAGE_LIST) }
+        val compose = { first(root, IgIds.MESSAGE_LIST_COMPOSE)?.let(ComposeChat::listIn) }
+        val list = if (composeSeenLast) compose() ?: classic() else classic() ?: compose()
+        if (list != null) composeSeenLast = isComposeList(list)
+        return list
     }
 
     /** Is [list] (from [findThreadScrollable]) the Compose chat's list? */
@@ -196,7 +217,11 @@ object Matcher {
      */
     fun threadContentViewport(root: UiNode?): Bounds? {
         root ?: return null
-        val list = findThreadScrollable(root) ?: return null
+        return contentViewport(root, findThreadScrollable(root) ?: return null)
+    }
+
+    /** [threadContentViewport] for a [list] already found. */
+    private fun contentViewport(root: UiNode, list: UiNode): Bounds {
         var vp = list.bounds()
         first(root, IgIds.THREAD_HEADER)?.bounds()?.let { r ->
             if (r.bottom in (vp.top + 1) until vp.bottom) vp = vp.withTop(r.bottom)
@@ -290,12 +315,13 @@ object Matcher {
         }
         return ThreadSnapshot(
             items = items,
-            viewport = threadContentViewport(root) ?: list.bounds(),
+            viewport = contentViewport(root, list),
             rowCount = list.rowCount,
             visibleRows = if (rows.isEmpty()) null else rows.minOf { it.second }..rows.maxOf { it.second },
             canScrollNewer = list.canScrollForward,
             canScrollOlder = list.canScrollBackward,
-            moreToLoad = hasMoreToLoad(root),
+            // The load-more row is a row of the classic list; nothing in the Compose one has an id.
+            moreToLoad = !isComposeList(list) && hasMoreToLoad(root),
             listBounds = list.bounds(),
         )
     }

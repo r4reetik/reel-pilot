@@ -136,13 +136,19 @@ What Reel Pilot takes from it:
 How it moves, measured on the emulator:
 
 - `ACTION_SCROLL_BACKWARD` / `FORWARD` move a page: a little more than the visible area
-  (2264–2313 px, with 2295 px visible and a 2662 px list). The move eases out on a spring
-  whose last moments shift less than a pixel per read, and a tap on a list still moving
-  only stops it, so the Navigator waits for the list to hold still for 160 ms.
+  (2264–2313 px, with 2295 px visible and a 2662 px list). The move is Compose's spring: it
+  looks still from ~280–320 ms but eases on below a pixel until ~400 ms, and until then a
+  tap only stops the list. Taps up to 400 ms after a page scroll began all missed; from
+  429 ms on they all opened. So the Navigator taps once the list reads still and either
+  460 ms have passed since the scroll or it has held still for 160 ms (a shorter scroll
+  ends sooner). A tap right after a scroll that still misses makes it wait 80 ms longer
+  from then on, up to 240 ms, in case a device's scrolls run longer.
 - There's no `ACTION_SCROLL_TO_POSITION`, so older history is paged.
 - `ACTION_SHOW_ON_SCREEN` brings a card inside the *list's* bounds, which run on under the
   header: a card there may not move. The Navigator then taps what's visible.
 - Nodes scrolled fully out of view are left out of the tree.
+- While a reel or post is open, only the viewer's window is readable: the chat behind it
+  can't be read or scrolled until Back.
 
 Without row numbers the Navigator tracks where things are. Before each of its own scrolls
 it notes the rows on screen, and after, lines them up to measure the move (`ListShift`).

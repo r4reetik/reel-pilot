@@ -154,6 +154,16 @@ class Navigator(
     /** Taps this cycle that opened something other than the viewer ([misfire]). */
     private var misfires = 0
 
+    /** When a scroll last settled, and whether the last open tap came right after one. */
+    private var settledAt = Long.MIN_VALUE / 2
+    private var tapAfterScroll = false
+
+    /**
+     * Extra settle time for lists without rows, learned when a tap right after one of our
+     * scrolls missed ([retryOpen]); kept for the service's life.
+     */
+    private var composeSettleExtraMs = 0L
+
     /**
      * Page older by jumping the list to a row ([pageOlder]) rather than by an animated
      * scroll. Switched off for good if a jump ever lands somewhere unexpected.
@@ -374,7 +384,7 @@ class Navigator(
                 }
                 scroll(root, dir, snap) -> {
                     pages++
-                    awaitScrollSettled(steadyMs = steadyFor(snap)) { resolve() }
+                    awaitScrollSettled(settle = settleFor(snap)) { resolve() }
                 }
                 else -> atEdge(dir, loadWaits, snap, gaveUp = false)
             }
@@ -664,7 +674,7 @@ class Navigator(
             beforeOwnScroll(root, snap, contentDown = target.match.bounds.centerY < snap.viewport.centerY, page = false)
             if (showOnScreen(target)) {
                 lastShown = shown
-                awaitScrollSettled(SHOW_FIRST_CHECK_MS, steadyFor(snap)) { resolve() }
+                awaitScrollSettled(SHOW_FIRST_CHECK_MS, settleFor(snap)) { resolve() }
                 return
             }
             ownScroll = null
@@ -683,7 +693,7 @@ class Navigator(
             directionToward(walk, snap)
         }
         when {
-            dir != 0 && scroll(root, dir, snap) -> awaitScrollSettled(steadyMs = steadyFor(snap)) { resolve() }
+            dir != 0 && scroll(root, dir, snap) -> awaitScrollSettled(settle = settleFor(snap)) { resolve() }
             target != null -> open(target, snap) // can't scroll any closer — tap what's visible
             else -> finish(success = false)
         }
@@ -753,6 +763,7 @@ class Navigator(
             older = itemsAhead(target, OLDER, snap).isNotEmpty() || snap.canScrollOlder || snap.moreToLoad,
         )
         opening = true
+        tapAfterScroll = scheduler.now() - settledAt <= TAP_AFTER_SETTLE_MS
         val seq = ++openSeq
         openConfirmed = false
         openReaction = item.knownReaction // already read when "Unreacted only" chose it
@@ -815,6 +826,12 @@ class Navigator(
 
     private fun retryOpen(root: UiNode, target: Cursor, attempt: Int) {
         val snap = Matcher.threadSnapshot(root, settings.detectPosts)
+        // A Compose list swallows a tap while its scroll still eases out: if the tap that
+        // missed came right after one of ours, this device needs longer.
+        if (tapAfterScroll && snap != null && !snap.hasRows && composeSettleExtraMs < COMPOSE_SETTLE_EXTRA_MAX_MS) {
+            composeSettleExtraMs += COMPOSE_SETTLE_STEP_MS
+            trace("a tap after a scroll missed — waiting ${composeSettleExtraMs}ms longer after scrolls")
+        }
         val item = snap?.let { itemAt(target, it) }
         if (attempt + 1 < MAX_OPEN_ATTEMPTS && snap != null && item != null) {
             trace("open retry ${attempt + 1} [${target.key}#${target.row}]")
@@ -896,11 +913,18 @@ class Navigator(
     }
 
     /**
-     * After a scroll, wait until the list stops moving — two identical reads in a row, held
-     * for [steadyMs] — so we never measure or tap a card mid-animation (a tap on a moving
-     * list only stops it). Capped at [SCROLL_SETTLE_MAX_MS] plus [steadyMs].
+     * When a scroll has settled: the list reads the same twice in a row, and then has either
+     * held still for [steady] ms or is [endsBy] ms past the scroll's start.
      */
-    private fun awaitScrollSettled(firstCheckMs: Long = SCROLL_FIRST_CHECK_MS, steadyMs: Long = 0L, then: () -> Unit) {
+    private class Settle(val steady: Long, val endsBy: Long)
+
+    /**
+     * After a scroll, wait until the list stops moving ([settle]) so we never measure or tap
+     * a card mid-animation (a tap on a moving list only stops it). Checks run every
+     * [POLL_MS], and exactly when a rule can next be met. Capped at [SCROLL_SETTLE_MAX_MS]
+     * plus the steady time.
+     */
+    private fun awaitScrollSettled(firstCheckMs: Long = SCROLL_FIRST_CHECK_MS, settle: Settle = ROWS_SETTLE, then: () -> Unit) {
         val started = scheduler.now()
         var last: String? = null
         var steadySince = started
@@ -914,10 +938,15 @@ class Navigator(
                     last = now
                     steadySince = t
                 }
-                if ((same && t - steadySince >= steadyMs) || t - started >= SCROLL_SETTLE_MAX_MS + steadyMs) {
-                    then()
-                } else {
-                    scheduler.post(POLL_MS, check)
+                val held = t - steadySince
+                val elapsed = t - started
+                when {
+                    (same && (held >= settle.steady || elapsed >= settle.endsBy)) || elapsed >= SCROLL_SETTLE_MAX_MS + settle.steady -> {
+                        settledAt = t
+                        then()
+                    }
+                    same -> scheduler.post(minOf(POLL_MS, settle.steady - held, settle.endsBy - elapsed).coerceAtLeast(1L), check)
+                    else -> scheduler.post(POLL_MS, check)
                 }
             }
         }
@@ -925,11 +954,13 @@ class Navigator(
     }
 
     /**
-     * How long a list must hold still to count as settled. Compose (the lists without rows)
-     * eases out of a scroll on a spring whose last moments move less than a pixel per read:
-     * two equal reads come too soon there, and a tap then only stops the list.
+     * When a scroll of this chat's list has settled. A RecyclerView (rows) stops dead: two
+     * equal reads. Compose (no rows) eases out on a spring whose last ~100 ms move less than
+     * a pixel and still swallow taps: it must hold still a while, or be past the time any
+     * of our scrolls takes ([COMPOSE_SCROLL_END_MS]), plus what this device has shown it needs.
      */
-    private fun steadyFor(snap: ThreadSnapshot): Long = if (snap.hasRows) 0L else COMPOSE_STEADY_MS
+    private fun settleFor(snap: ThreadSnapshot): Settle =
+        if (snap.hasRows) ROWS_SETTLE else Settle(COMPOSE_STEADY_MS + composeSettleExtraMs, COMPOSE_SCROLL_END_MS + composeSettleExtraMs)
 
     // -------------------------------------------------------------------------------------
     // Input
@@ -1095,6 +1126,9 @@ class Navigator(
         /** Key of a walk position that's a message row rather than a shared item. */
         private const val NO_ITEM = ""
 
+        /** A list with rows has settled when two reads agree. */
+        private val ROWS_SETTLE = Settle(steady = 0L, endsBy = Long.MAX_VALUE)
+
         /** Step directions: toward newer messages (down) / older messages (up). */
         const val NEWER = 1
         const val OLDER = -1
@@ -1103,10 +1137,16 @@ class Navigator(
         const val POLL_MS = 40L
 
         /**
-         * First look after closing the viewer / scrolling / tapping to open. Instagram can't
-         * be done sooner, and every read competes with its own UI thread.
+         * First look after closing the viewer. On Instagram 458 (emulator) the chat is the
+         * active window again 62–81 ms after Back, and a tap from then on opens the next item
+         * as fast as one made later; the old 120 ms only waited.
          */
-        const val EXIT_FIRST_CHECK_MS = 120L
+        const val EXIT_FIRST_CHECK_MS = 60L
+
+        /**
+         * First look after a page scroll / the open tap. Instagram can't be done sooner, and
+         * every read competes with its own UI thread.
+         */
         const val SCROLL_FIRST_CHECK_MS = 120L
         const val OPEN_FIRST_CHECK_MS = 250L
 
@@ -1119,8 +1159,27 @@ class Navigator(
         /** Upper bound on waiting for a scroll to settle. */
         const val SCROLL_SETTLE_MAX_MS = 700L
 
-        /** How long a list without rows must hold still after a scroll ([steadyFor]). */
+        /** How long a list without rows must hold still after a scroll ([settleFor]). */
         const val COMPOSE_STEADY_MS = 160L
+
+        /**
+         * A list without rows (Compose) has surely stopped this long after one of our scrolls
+         * started, once it also looks still. Its scroll is a spring that keeps easing below a
+         * pixel for ~100 ms after it looks still, and swallows taps until it ends: measured on
+         * the emulator, taps up to 400 ms after a page scroll began all missed, from 429 ms on
+         * all opened. A shorter scroll (show-on-screen) ends sooner.
+         */
+        const val COMPOSE_SCROLL_END_MS = 460L
+
+        /**
+         * Added to both Compose settle rules after a tap right after one of our scrolls had to
+         * be retried (a slower device), up to [COMPOSE_SETTLE_EXTRA_MAX_MS].
+         */
+        const val COMPOSE_SETTLE_STEP_MS = 80L
+        const val COMPOSE_SETTLE_EXTRA_MAX_MS = 240L
+
+        /** A tap this soon after a scroll settled counts as right after it ([retryOpen]). */
+        const val TAP_AFTER_SETTLE_MS = 100L
 
         /**
          * Still in the chat this long after the open tap → it missed; tap once more. Generous:
@@ -1197,7 +1256,12 @@ class Navigator(
         /** Hard cap so a stalled/offline fetch can't hang the pill forever. */
         const val MAX_LOAD_WAITS = 18
 
-        const val TAP_DURATION_MS = 60L
+        /**
+         * How long an injected tap holds. Instagram opens a share on release, so the hold is
+         * pure delay: 1 ms taps opened every time on the emulator, ~60 ms sooner than 60 ms
+         * ones. 10 ms keeps it a plausible touch.
+         */
+        const val TAP_DURATION_MS = 10L
     }
 }
 

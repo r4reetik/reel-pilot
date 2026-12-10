@@ -27,9 +27,10 @@ class ComposeNavigatorTest {
         build()
     }
 
-    /** Nothing was ever tapped where it mustn't be, and no row jump was tried. */
+    /** Nothing was ever tapped where it mustn't be or on a moving list, and no row jump was tried. */
     private fun NavHarness.assertSafe() {
         assertEquals("hazardous taps", emptyList<String>(), ig.hazards)
+        assertEquals("taps on a list still scrolling", 0, ig.swallowedTaps)
         assertEquals("row jumps", 0, ig.jumps)
     }
 
@@ -141,6 +142,48 @@ class ComposeNavigatorTest {
     }
 
     @Test
+    fun `the tap after a page scroll comes as soon as the spring has surely stopped`() {
+        lateinit var a: FakeInstagram.Share
+        val h = chat {
+            a = reel("a")
+            repeat(30) { text() }
+            reel("b")
+        }
+        h.play()
+        assertEquals(true, h.prev())
+        assertSame(a, h.ig.openShare)
+        // A full page, then one that hit the end of the chat (shorter, so it stops sooner),
+        // then the tap. Compose swallows taps for ~390 ms after a page scroll starts, though
+        // it looks still from ~280: each next move comes right after that, never before.
+        val gaps = (h.ig.pageScrollTimes + h.ig.tapTimes.last()).zipWithNext { a, b -> b - a }
+        assertEquals(2, h.ig.pageScrollTimes.size)
+        assertEquals(Navigator.COMPOSE_SCROLL_END_MS, gaps[0])
+        assertTrue("then $gaps", gaps[1] in Navigator.COMPOSE_STEADY_MS + 200..Navigator.COMPOSE_SCROLL_END_MS)
+        h.assertSafe()
+    }
+
+    @Test
+    fun `a device whose scrolls take longer is learned from one missed tap`() {
+        val shares = ArrayList<FakeInstagram.Share>()
+        val h = chat {
+            springOmega = 30.0 // a page now takes ~500 ms to stop
+            repeat(4) {
+                shares += reel("r$it")
+                repeat(30) { text() }
+            }
+            text()
+        }
+        h.play()
+        assertSame(shares[3], h.ig.openShare)
+        for (i in 2 downTo 0) {
+            assertEquals(true, h.prev())
+            assertSame(shares[i], h.ig.openShare)
+        }
+        assertEquals("only the first tap after a scroll may miss", 1, h.ig.swallowedTaps)
+        assertEquals(emptyList<String>(), h.ig.hazards)
+    }
+
+    @Test
     fun `play looks older when only text is on screen`() {
         lateinit var old: FakeInstagram.Share
         val h = chat {
@@ -212,6 +255,7 @@ class ComposeNavigatorTest {
             if (received.isEmpty()) continue
             walk(h, received)?.let { wrong += "seed $seed: $it" }
             assertEquals("seed $seed: hazardous taps", emptyList<String>(), h.ig.hazards)
+            assertEquals("seed $seed: taps on a list still scrolling", 0, h.ig.swallowedTaps)
             assertTrue("seed $seed: opened something not received", received.containsAll(h.ig.opened))
         }
         assertTrue("${wrong.size} of $RANDOM_CHATS walks went wrong: ${wrong.take(5)}", wrong.size * 100 <= RANDOM_CHATS * MAX_WRONG_PERCENT)

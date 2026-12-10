@@ -43,6 +43,14 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
 
 ### Changed
 
+- Steps are quicker. Reel Pilot looks at the chat as soon as it's back after closing a reel
+  (it's usable ~60–80 ms after Back; Reel Pilot used to wait 120 ms), and its taps no longer
+  hold for 60 ms, since Instagram opens a share on release. In Instagram's new chat screen it
+  taps as soon as a scroll has surely stopped instead of waiting out a fixed stillness: the
+  screen's scroll eases on invisibly for ~100 ms and swallows taps until it ends. Measured
+  on the emulator, a step to a share already on screen opens it in about 0.6 s instead of
+  0.7 s, and one that has to scroll in about 1.06 s instead of 1.23 s. If a tap right after
+  a scroll ever misses, Reel Pilot waits a little longer after scrolls from then on.
 - Going back through a long chat is about four times faster: Reel Pilot now pages through
   older messages with instant jumps instead of animated scrolls (about 0.13 s a page instead
   of 0.5 s). If a jump ever lands somewhere unexpected, it goes back to scrolling.

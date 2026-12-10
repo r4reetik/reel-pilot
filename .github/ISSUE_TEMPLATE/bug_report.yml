@@ -1,0 +1,103 @@
+name: Bug report
+description: Something in Reel Pilot doesn't work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. If the play button or pill stopped appearing
+        or stepping after an **Instagram update**, use the "Instagram changed its layout"
+        template instead.
+
+        **Privacy:** don't paste names, usernames, profile photos or message text. Replace them
+        with placeholders such as `<friend>` or `<creator>` before submitting.
+
+  - type: input
+    id: app-version
+    attributes:
+      label: Reel Pilot version
+      description: Shown at the bottom of Reel Pilot's Settings screen ("Reel Pilot v…").
+      placeholder: e.g. 1.5.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: source
+    attributes:
+      label: Installed from
+      options:
+        - Google Play
+        - GitHub release APK
+        - Built from source
+    validations:
+      required: true
+
+  - type: input
+    id: instagram-version
+    attributes:
+      label: Instagram version
+      description: Android Settings → Apps → Instagram → App details (version is at the bottom).
+      placeholder: e.g. 412.0.0.35.87
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Android version and device
+      placeholder: e.g. Android 16, Pixel 9
+    validations:
+      required: true
+
+  - type: dropdown
+    id: controls
+    attributes:
+      label: Controls in use
+      description: Settings → Controls.
+      options:
+        - On-screen controls (play button and pill)
+        - Volume keys
+        - Both
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a one-to-one chat with several shared reels
+        2. Tap the play button
+        3. Tap › twice quickly
+        4. …
+    validations:
+      required: true
+
+  - type: textarea
+    id: matcher-report
+    attributes:
+      label: Diagnostics → Matcher report
+      description: |
+        Optional but very helpful. In Reel Pilot, long-press the version label at the bottom of
+        Settings to open **Diagnostics**. Tap **Capture Instagram screen**, switch to the
+        Instagram screen where things go wrong within a few seconds, come back, and copy the
+        **Matcher report**. Replace any names or usernames in it before pasting.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched the existing issues and this hasn't been reported yet.
+          required: true
+        - label: I removed names, usernames and message text from everything above.
+          required: true

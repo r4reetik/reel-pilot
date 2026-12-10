@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand gradient stops — original, Instagram-inspired (NOT Instagram's own
+         assets). Used sparingly: primary CTAs and the launcher mark only.
+         The Compose design system mirrors these in ui/theme/Color.kt. -->
+    <color name="brand_purple">#6D2EF5</color>
+    <color name="brand_pink">#E3318E</color>
+    <color name="brand_orange">#FF9A3E</color>
+
+    <!-- Neutral surfaces used by the window theme (initial frame / splash). -->
+    <color name="surface_light">#FFFFFFFF</color>
+    <color name="surface_dark">#FF101012</color>
+
+</resources>

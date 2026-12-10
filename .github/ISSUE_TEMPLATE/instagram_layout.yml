@@ -1,0 +1,105 @@
+name: Instagram changed its layout
+description: After an Instagram update, Reel Pilot no longer finds chats, shared reels, the viewer or reactions.
+title: "Instagram layout: "
+labels: [bug, instagram-layout]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reel Pilot finds things on screen by the view ids Instagram uses. When Instagram renames
+        or restructures them, detection breaks, usually for some users first, because Instagram
+        rolls changes out gradually. The **exact Instagram version** and a **sanitized** screen
+        dump are what make this fixable.
+
+        **Privacy:** a raw screen dump contains names, usernames and message text from your
+        account. Never attach one as-is. Sanitize it first (see below).
+
+  - type: input
+    id: app-version
+    attributes:
+      label: Reel Pilot version
+      description: Shown at the bottom of Reel Pilot's Settings screen ("Reel Pilot v…").
+      placeholder: e.g. 1.5.0
+    validations:
+      required: true
+
+  - type: input
+    id: instagram-version
+    attributes:
+      label: Instagram version (exact)
+      description: Android Settings → Apps → Instagram → App details (version is at the bottom).
+      placeholder: e.g. 412.0.0.35.87
+    validations:
+      required: true
+
+  - type: input
+    id: last-working
+    attributes:
+      label: Last Instagram version that worked, if you know it
+      placeholder: e.g. 411.1.0.40.79
+
+  - type: input
+    id: device
+    attributes:
+      label: Android version and device
+      placeholder: e.g. Android 16, Pixel 9
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: broken
+    attributes:
+      label: What stopped working?
+      options:
+        - label: The play button doesn't appear in a DM chat
+        - label: The pill doesn't appear in the full-screen viewer
+        - label: Next / previous opens the wrong item, or nothing
+        - label: Shared reels or posts are missed, or my own sent ones are included
+        - label: Reactions are wrong or missing on the pill
+        - label: Group chats aren't recognized (or one-to-one chats look like groups)
+        - label: Something else (describe below)
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happens
+      description: Which screen, what you did, what Reel Pilot did (or didn't).
+    validations:
+      required: true
+
+  - type: textarea
+    id: matcher-report
+    attributes:
+      label: Diagnostics → Matcher report
+      description: |
+        In Reel Pilot, long-press the version label at the bottom of Settings to open
+        **Diagnostics**. Tap **Capture Instagram screen**, switch to the Instagram screen that
+        misbehaves within a few seconds, come back, and copy the **Matcher report**. Replace any
+        names or usernames in it before pasting.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: dump
+    attributes:
+      label: Screen layout
+      description: |
+        Easiest: on the same Diagnostics screen, tap **For a bug report → Copy** and paste it
+        here. It's the captured screen's layout (view ids, classes, positions) with every piece
+        of text removed. Developers with `adb` can instead capture the screen with
+        `adb shell uiautomator dump /sdcard/ig.raw.xml && adb pull /sdcard/ig.raw.xml`, run it through
+        [`scripts/sanitize-dump.py`](https://github.com/r4reetik/reel-pilot/blob/main/scripts/sanitize-dump.py) as described in
+        [docs/INSTAGRAM_UI.md](https://github.com/r4reetik/reel-pilot/blob/main/docs/INSTAGRAM_UI.md), check the result yourself,
+        and attach the **sanitized** file here (drag and drop). Put pasted XML between
+        ```xml and ``` lines.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched the existing issues for this Instagram version.
+          required: true
+        - label: Anything I attached or pasted is sanitized (no names, usernames or message text).
+          required: true

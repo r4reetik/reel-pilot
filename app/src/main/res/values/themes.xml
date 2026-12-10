@@ -1,0 +1,14 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      Window theme only. All in-app UI colors come from the Compose design system
+      (ReelPilotTheme). This framework-based parent keeps dependencies minimal —
+      no Material Components / AppCompat view library needed.
+    -->
+    <style name="Theme.ReelPilot" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/surface_light</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

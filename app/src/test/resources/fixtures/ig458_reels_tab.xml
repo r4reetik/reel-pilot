@@ -1,0 +1,578 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0" source="reel-pilot" sanitized="true">
+  <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,0][1344,2992]">
+    <node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,0][1344,2992]">
+      <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,0][1344,2992]">
+        <node index="0" text="" resource-id="com.instagram.android:id/action_bar_root" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,0][1344,2992]">
+          <node index="0" text="" resource-id="android:id/content" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,0][1344,2992]">
+            <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,0][1344,2992]">
+              <node index="0" text="" resource-id="com.instagram.android:id/swipe_navigation_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,0][1344,2992]">
+                <node index="0" text="" resource-id="com.instagram.android:id/layout_container_center_right_coordinator_layout" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,0][1344,2920]">
+                  <node index="0" text="" resource-id="com.instagram.android:id/layout_container_right" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2920]" />
+                  <node index="1" text="" resource-id="com.instagram.android:id/activity_and_camera_shared_views_main_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2920]" />
+                  <node index="2" text="" resource-id="com.instagram.android:id/layout_container_main_panel" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2920]">
+                    <node index="0" text="" resource-id="com.instagram.android:id/layout_container_main_wrapper" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2920]">
+                      <node index="0" text="" resource-id="com.instagram.android:id/layout_container_main" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]" />
+                      <node index="1" text="" resource-id="com.instagram.android:id/swipeable_tab_view_pager" class="androidx.viewpager.widget.ViewPager" package="com.instagram.android" content-desc="" clickable="false" scrollable="true" bounds="[0,159][1344,2776]" row-count="1" scroll-forward="true" scroll-backward="true">
+                        <node index="0" text="" resource-id="com.instagram.android:id/swipeable_nav_view_pager_inner_recycler_view" class="androidx.recyclerview.widget.RecyclerView" package="com.instagram.android" content-desc="" clickable="false" scrollable="true" bounds="[0,159][1344,2776]" row-count="1" scroll-forward="true" scroll-backward="true">
+                          <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][0,2776]" row-index="0">
+                            <node index="0" text="" resource-id="com.instagram.android:id/layout_container_swipeable" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][0,2776]">
+                              <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][0,2776]">
+                                <node index="0" text="" resource-id="com.instagram.android:id/sticky_header_list" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][0,2776]">
+                                  <node index="0" text="" resource-id="com.instagram.android:id/refreshable_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][0,2776]">
+                                    <node index="0" text="" resource-id="android:id/list" class="androidx.recyclerview.widget.RecyclerView" package="com.instagram.android" content-desc="" clickable="false" scrollable="true" bounds="[0,159][0,2776]" row-count="26" scroll-forward="true" scroll-backward="false">
+                                      <node index="0" text="" resource-id="com.instagram.android:id/gap_binder_group" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][0,327]" row-index="0" />
+                                      <node index="1" text="" resource-id="" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,327][0,721]" row-index="1">
+                                        <node index="0" text="" resource-id="com.instagram.android:id/reels_tray_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,327][0,721]">
+                                          <node index="0" text="" resource-id="" class="androidx.recyclerview.widget.RecyclerView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="true" bounds="[0,327][0,721]" row-count="1" scroll-forward="true" scroll-backward="false">
+                                            <node index="0" text="" resource-id="com.instagram.android:id/outer_container" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[0,327][-1008,721]" row-index="0">
+                                              <node index="0" text="" resource-id="com.instagram.android:id/avatar_view" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,327][-1008,651]">
+                                                <node index="0" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[0,327][-1008,651]">
+                                                  <node index="0" text="" resource-id="com.instagram.android:id/avatar_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,327][-1008,651]">
+                                                    <node index="0" text="" resource-id="com.instagram.android:id/seen_state" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,345][-1026,645]" />
+                                                    <node index="1" text="" resource-id="com.instagram.android:id/avatar_image_view" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[0,367][-1049,622]" />
+                                                    <node index="2" text="" resource-id="com.instagram.android:id/reel_empty_badge" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[0,549][-1032,639]" />
+                                                  </node>
+                                                </node>
+                                              </node>
+                                              <node index="1" text="" resource-id="com.instagram.android:id/title_container" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,651][-1008,697]">
+                                                <node index="0" text="[redacted]" resource-id="com.instagram.android:id/username" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,651][-1090,697]" />
+                                              </node>
+                                            </node>
+                                            <node index="1" text="" resource-id="com.instagram.android:id/outer_container" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[0,327][-672,721]" row-index="0">
+                                              <node index="0" text="" resource-id="com.instagram.android:id/avatar_view" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,327][-672,651]">
+                                                <node index="0" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[0,327][-672,651]">
+                                                  <node index="0" text="" resource-id="com.instagram.android:id/avatar_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,327][-672,651]">
+                                                    <node index="0" text="" resource-id="com.instagram.android:id/seen_state" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,345][-690,645]" />
+                                                    <node index="1" text="" resource-id="com.instagram.android:id/avatar_image_view" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[0,367][-713,622]" />
+                                                  </node>
+                                                </node>
+                                              </node>
+                                              <node index="1" text="" resource-id="com.instagram.android:id/title_container" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,651][-672,697]">
+                                                <node index="0" text="[redacted]" resource-id="com.instagram.android:id/username" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,651][-734,697]" />
+                                              </node>
+                                            </node>
+                                            <node index="2" text="" resource-id="com.instagram.android:id/outer_container" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[0,327][-336,721]" row-index="0">
+                                              <node index="0" text="" resource-id="com.instagram.android:id/avatar_view" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,327][-336,651]">
+                                                <node index="0" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[0,327][-336,651]">
+                                                  <node index="0" text="" resource-id="com.instagram.android:id/avatar_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,327][-336,651]">
+                                                    <node index="0" text="" resource-id="com.instagram.android:id/seen_state" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,345][-354,645]" />
+                                                    <node index="1" text="" resource-id="com.instagram.android:id/avatar_image_view" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[0,367][-377,622]" />
+                                                  </node>
+                                                </node>
+                                              </node>
+                                              <node index="1" text="" resource-id="com.instagram.android:id/title_container" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,651][-336,697]">
+                                                <node index="0" text="[redacted]" resource-id="com.instagram.android:id/username" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,651][-393,697]" />
+                                              </node>
+                                            </node>
+                                            <node index="3" text="" resource-id="com.instagram.android:id/outer_container" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[0,327][0,721]" row-index="0">
+                                              <node index="0" text="" resource-id="com.instagram.android:id/avatar_view" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,327][0,651]">
+                                                <node index="0" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[0,327][0,651]">
+                                                  <node index="0" text="" resource-id="com.instagram.android:id/avatar_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,327][0,651]">
+                                                    <node index="0" text="" resource-id="com.instagram.android:id/seen_state" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,345][-18,645]" />
+                                                    <node index="1" text="" resource-id="com.instagram.android:id/avatar_image_view" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[0,367][-41,622]" />
+                                                  </node>
+                                                </node>
+                                              </node>
+                                              <node index="1" text="" resource-id="com.instagram.android:id/title_container" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,651][0,697]">
+                                                <node index="0" text="[redacted]" resource-id="com.instagram.android:id/username" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,651][-98,697]" />
+                                              </node>
+                                            </node>
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="2" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,721][0,2776]">
+                                        <node index="0" text="" resource-id="com.instagram.android:id/video_container" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,721][0,2776]">
+                                          <node index="0" text="" resource-id="com.instagram.android:id/video_container" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,721][0,2776]">
+                                            <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,721][0,2776]">
+                                              <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,721][0,2776]">
+                                                <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,721][0,2776]">
+                                                  <node index="0" text="" resource-id="com.instagram.android:id/video_states" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,721][0,2776]" />
+                                                </node>
+                                              </node>
+                                              <node index="1" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,721][0,2776]" />
+                                              <node index="2" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,1915][-672,1915]" />
+                                              <node index="3" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2991][0,2776]">
+                                                <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[0,2991][0,2776]">
+                                                  <node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[0,2991][-42,2776]">
+                                                    <node index="0" text="" resource-id="com.instagram.android:id/slideout_iconview_icon" class="android.widget.ImageView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,3010][-61,2776]" />
+                                                  </node>
+                                                </node>
+                                              </node>
+                                              <node index="4" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,3110][-160,2776]" />
+                                            </node>
+                                          </node>
+                                          <node index="1" text="" resource-id="com.instagram.android:id/video_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,721][0,2776]">
+                                            <node index="0" text="" resource-id="com.instagram.android:id/media_group" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[0,721][0,2776]">
+                                              <node index="0" text="" resource-id="" class="android.view.TextureView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,721][0,2776]" />
+                                            </node>
+                                          </node>
+                                        </node>
+                                        <node index="1" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,721][0,1096]" />
+                                        <node index="2" text="" resource-id="com.instagram.android:id/row_feed_profile_header" class="android.view.ViewGroup" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[0,721][0,877]">
+                                          <node index="0" text="" resource-id="com.instagram.android:id/feed_header_avatar_tap_target" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[0,721][-1197,877]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,742][-1197,856]" />
+                                            <node index="1" text="" resource-id="com.instagram.android:id/row_feed_photo_profile_imageview" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[0,754][-1209,844]" />
+                                          </node>
+                                          <node index="1" text="[redacted]" resource-id="com.instagram.android:id/row_feed_photo_profile_name" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[0,721][-132,797]" />
+                                          <node index="2" text="[redacted]" resource-id="com.instagram.android:id/secondary_label" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[0,796][-132,877]" />
+                                          <node index="3" text="" resource-id="com.instagram.android:id/media_option_button" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[0,727][0,871]" />
+                                        </node>
+                                      </node>
+                                    </node>
+                                  </node>
+                                </node>
+                                <node index="1" text="" resource-id="com.instagram.android:id/action_bar_LinearLayout" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][0,327]">
+                                  <node index="0" text="" resource-id="com.instagram.android:id/main_feed_action_bar" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][0,327]">
+                                    <node index="0" text="" resource-id="com.instagram.android:id/action_bar_action_buttons" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][0,327]">
+                                      <node index="0" text="" resource-id="com.instagram.android:id/action_bar_buttons_container_left" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][-1200,327]">
+                                        <node index="0" text="" resource-id="com.instagram.android:id/action_bar_left_button" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[0,159][-1200,327]" />
+                                      </node>
+                                      <node index="1" text="" resource-id="com.instagram.android:id/action_bar_title_view" class="android.widget.ViewAnimator" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[0,181][-144,304]">
+                                        <node index="0" text="" resource-id="com.instagram.android:id/title_logo_chevron_container" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,181][-498,304]">
+                                          <node index="0" text="" resource-id="com.instagram.android:id/title_logo" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[0,181][-498,304]" />
+                                        </node>
+                                      </node>
+                                      <node index="2" text="" resource-id="com.instagram.android:id/action_bar_buttons_container_right" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][0,327]">
+                                        <node index="0" text="" resource-id="com.instagram.android:id/news_tab" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[0,159][0,327]">
+                                          <node index="0" text="" resource-id="com.instagram.android:id/wrapper" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,207][-36,279]">
+                                            <node index="0" text="" resource-id="com.instagram.android:id/container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,207][-36,279]">
+                                              <node index="0" text="" resource-id="com.instagram.android:id/tab_icon" class="android.widget.ImageView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,207][-36,279]" />
+                                            </node>
+                                          </node>
+                                        </node>
+                                      </node>
+                                    </node>
+                                  </node>
+                                </node>
+                              </node>
+                            </node>
+                          </node>
+                          <node index="1" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]" row-index="0">
+                            <node index="0" text="" resource-id="com.instagram.android:id/layout_container_swipeable" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                              <node index="0" text="" resource-id="com.instagram.android:id/root_clips_layout" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                <node index="0" text="" resource-id="com.instagram.android:id/clips_linear_layout_container" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                  <node index="0" text="" resource-id="com.instagram.android:id/gesture_manager" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                    <node index="0" text="" resource-id="com.instagram.android:id/clips_viewer_debug_container" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][0,159]" />
+                                    <node index="1" text="" resource-id="com.instagram.android:id/clips_viewer_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                      <node index="0" text="" resource-id="com.instagram.android:id/clips_swipe_refresh_container" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                        <node index="0" text="" resource-id="com.instagram.android:id/clips_viewer_view_pager" class="androidx.viewpager.widget.ViewPager" package="com.instagram.android" content-desc="" clickable="false" scrollable="true" bounds="[0,159][1344,2776]" row-count="5" scroll-forward="true" scroll-backward="false">
+                                          <node index="0" text="" resource-id="" class="androidx.recyclerview.widget.RecyclerView" package="com.instagram.android" content-desc="" clickable="false" scrollable="true" bounds="[0,159][1344,2776]" row-count="5" scroll-forward="true" scroll-backward="false">
+                                            <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]" row-index="0">
+                                              <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                                <node index="0" text="" resource-id="com.instagram.android:id/clips_media_component" class="android.view.ViewGroup" package="com.instagram.android" content-desc="Reel by creator1. Double tap to like." clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                                  <node index="0" text="" resource-id="com.instagram.android:id/clips_single_media_component" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                                    <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                                      <node index="0" text="" resource-id="com.instagram.android:id/clips_viewer_video_layout" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                                        <node index="0" text="" resource-id="com.instagram.android:id/clips_video_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="Reel by creator1. Double tap to like." clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                                          <node index="0" text="" resource-id="" class="android.view.TextureView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]" />
+                                                        </node>
+                                                      </node>
+                                                    </node>
+                                                  </node>
+                                                </node>
+                                                <node index="1" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                                  <node index="0" text="" resource-id="com.instagram.android:id/clips_touchable_background" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[0,159][1344,2776]" />
+                                                  <node index="1" text="" resource-id="com.instagram.android:id/clips_item_overlay_component" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                                    <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                                      <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]" />
+                                                    </node>
+                                                    <node index="1" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[672,1468][672,1468]" />
+                                                  </node>
+                                                  <node index="2" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2776]">
+                                                    <node index="0" text="" resource-id="com.instagram.android:id/clips_media_info_component" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2369][1188,2746]">
+                                                      <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2369][1188,2704]">
+                                                        <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2369][1188,2704]">
+                                                          <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[48,2369][1188,2369]" />
+                                                          <node index="1" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[48,2369][1188,2369]" />
+                                                          <node index="2" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[48,2369][1188,2704]">
+                                                            <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[48,2369][1188,2531]">
+                                                              <node index="0" text="" resource-id="com.instagram.android:id/clips_author_info_component" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[48,2369][598,2531]">
+                                                                <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[48,2399][180,2531]" />
+                                                                <node index="1" text="" resource-id="com.instagram.android:id/clips_author_profile_pic" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[60,2411][168,2519]" />
+                                                                <node index="2" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[180,2438][598,2492]">
+                                                                  <node index="0" text="creator1" resource-id="com.instagram.android:id/clips_author_username" class="android.widget.Button" package="com.instagram.android" content-desc="creator1" clickable="true" scrollable="false" bounds="[180,2438][598,2492]" />
+                                                                </node>
+                                                              </node>
+                                                              <node index="1" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[598,2401][861,2529]">
+                                                                <node index="0" text="Follow" resource-id="com.instagram.android:id/inline_follow_button" class="android.widget.TextView" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[616,2425][819,2511]" />
+                                                              </node>
+                                                            </node>
+                                                            <node index="1" text="" resource-id="com.instagram.android:id/clips_caption_component" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[48,2531][1188,2620]">
+                                                              <node index="0" text="" resource-id="" class="android.widget.ScrollView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[48,2531][1188,2620]">
+                                                                <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[48,2543][1188,2620]">
+                                                                  <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[48,2543][1188,2620]" />
+                                                                </node>
+                                                              </node>
+                                                            </node>
+                                                            <node index="2" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[48,2620][1188,2704]">
+                                                              <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[48,2620][1188,2704]">
+                                                                <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[48,2644][166,2698]" />
+                                                                <node index="1" text="[redacted]" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[166,2646][1188,2695]" />
+                                                              </node>
+                                                            </node>
+                                                          </node>
+                                                        </node>
+                                                      </node>
+                                                    </node>
+                                                    <node index="1" text="" resource-id="com.instagram.android:id/clips_ufi_component" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1188,1442][1344,2746]">
+                                                      <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1188,1442][1320,2698]">
+                                                        <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1188,1442][1320,2698]">
+                                                          <node index="0" text="" resource-id="com.instagram.android:id/like_button" class="android.view.ViewGroup" package="com.instagram.android" content-desc="Like" clickable="true" scrollable="false" bounds="[1188,1442][1320,1574]" />
+                                                          <node index="1" text="[redacted]" resource-id="com.instagram.android:id/like_count" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[1188,1574][1320,1644]" />
+                                                          <node index="2" text="" resource-id="com.instagram.android:id/comment_button" class="android.widget.Button" package="com.instagram.android" content-desc="Comment" clickable="true" scrollable="false" bounds="[1188,1644][1320,1776]" />
+                                                          <node index="3" text="[redacted]" resource-id="com.instagram.android:id/comment_count" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[1188,1776][1320,1846]" />
+                                                          <node index="4" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[1188,1846][1320,1978]" />
+                                                          <node index="5" text="[redacted]" resource-id="com.instagram.android:id/repost_count" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[1188,1978][1320,2048]" />
+                                                          <node index="6" text="" resource-id="com.instagram.android:id/direct_share_button" class="android.widget.Button" package="com.instagram.android" content-desc="Share" clickable="true" scrollable="false" bounds="[1188,2048][1320,2180]" />
+                                                          <node index="7" text="[redacted]" resource-id="com.instagram.android:id/ufi_text_component" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[1188,2180][1320,2250]" />
+                                                          <node index="8" text="" resource-id="com.instagram.android:id/save_button" class="android.widget.ImageView" package="com.instagram.android" content-desc="Save" clickable="true" scrollable="false" bounds="[1188,2250][1320,2382]" />
+                                                          <node index="9" text="[redacted]" resource-id="com.instagram.android:id/save_count" class="android.widget.Button" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[1188,2382][1320,2452]" />
+                                                          <node index="10" text="" resource-id="com.instagram.android:id/clips_ufi_more_button_component" class="android.widget.Button" package="com.instagram.android" content-desc="More" clickable="true" scrollable="false" bounds="[1188,2452][1320,2584]" />
+                                                          <node index="11" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1209,2608][1299,2698]">
+                                                            <node index="0" text="" resource-id="com.instagram.android:id/media_album_art_button" class="android.widget.Button" package="com.instagram.android" content-desc="Audio" clickable="true" scrollable="false" bounds="[1209,2608][1299,2698]" />
+                                                          </node>
+                                                        </node>
+                                                      </node>
+                                                    </node>
+                                                    <node index="2" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2746][1344,2746]" />
+                                                    <node index="3" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2746][1344,2776]" />
+                                                  </node>
+                                                  <node index="3" text="" resource-id="com.instagram.android:id/clips_bottom_legibility_gradient_component" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2098][1344,2776]">
+                                                    <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2098][1344,2776]" />
+                                                  </node>
+                                                  <node index="4" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2536][1344,2776]">
+                                                    <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2728][1344,2776]">
+                                                      <node index="0" text="" resource-id="com.instagram.android:id/scrubber" class="android.widget.SeekBar" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[0,2746][1344,2776]" />
+                                                    </node>
+                                                  </node>
+                                                </node>
+                                              </node>
+                                            </node>
+                                          </node>
+                                        </node>
+                                      </node>
+                                    </node>
+                                    <node index="2" text="" resource-id="com.instagram.android:id/clips_viewer_action_bar" class="android.widget.RelativeLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,327]">
+                                      <node index="0" text="" resource-id="com.instagram.android:id/clips_action_bar_start_action_buttons" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][144,327]">
+                                        <node index="0" text="" resource-id="" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[0,186][144,327]" />
+                                      </node>
+                                      <node index="1" text="" resource-id="com.instagram.android:id/clips_viewer_action_bar_title_container" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[311,159][1033,327]">
+                                        <node index="0" text="" resource-id="com.instagram.android:id/action_bar_tab_layout" class="android.widget.HorizontalScrollView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[365,206][1033,307]" row-count="1">
+                                          <node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[365,206][1033,307]">
+                                            <node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="Reels" clickable="false" scrollable="false" bounds="[365,206][618,307]" row-index="0">
+                                              <node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[371,206][618,307]">
+                                                <node index="0" text="Reels" resource-id="android:id/text1" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[371,206][558,307]" />
+                                              </node>
+                                            </node>
+                                            <node index="1" text="" resource-id="" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[618,206][1033,307]" row-index="0">
+                                              <node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[624,206][1033,307]">
+                                                <node index="0" text="[redacted]" resource-id="android:id/text1" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[624,206][869,307]" />
+                                                <node index="1" text="" resource-id="android:id/icon" class="android.widget.ImageView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[869,220][1027,292]" />
+                                              </node>
+                                            </node>
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="2" text="" resource-id="com.instagram.android:id/clips_action_bar_end_action_buttons" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1320,159][1320,327]" />
+                                    </node>
+                                  </node>
+                                  <node index="1" text="" resource-id="com.instagram.android:id/clips_footer_mask_container" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2776][1344,2776]" />
+                                </node>
+                              </node>
+                            </node>
+                          </node>
+                          <node index="2" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,159][1344,2776]" row-index="0">
+                            <node index="0" text="" resource-id="com.instagram.android:id/layout_container_swipeable" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,159][1344,2776]">
+                              <node index="0" text="" resource-id="com.instagram.android:id/container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,159][1344,2776]">
+                                <node index="0" text="" resource-id="com.instagram.android:id/direct_inbox_action_bar" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,159][1344,327]">
+                                  <node index="0" text="" resource-id="com.instagram.android:id/action_bar_start_action_buttons" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1368,159][1344,159]" />
+                                  <node index="1" text="" resource-id="com.instagram.android:id/action_bar_title_subtitle_container" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1548,203][1344,282]">
+                                    <node index="0" text="" resource-id="com.instagram.android:id/action_bar_title_notifications_container" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1838,203][1344,282]">
+                                      <node index="0" text="[redacted]" resource-id="com.instagram.android:id/igds_action_bar_title" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1838,203][1344,282]" />
+                                    </node>
+                                  </node>
+                                  <node index="2" text="" resource-id="com.instagram.android:id/action_bar_end_action_buttons" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2532,159][1344,327]">
+                                    <node index="0" text="" resource-id="" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[2532,159][1344,327]" />
+                                  </node>
+                                </node>
+                                <node index="1" text="" resource-id="com.instagram.android:id/list_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,327][1344,2776]">
+                                  <node index="0" text="" resource-id="com.instagram.android:id/refreshable_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,327][1344,2776]">
+                                    <node index="0" text="" resource-id="com.instagram.android:id/inbox_refreshable_thread_list_recyclerview" class="androidx.recyclerview.widget.RecyclerView" package="com.instagram.android" content-desc="" clickable="false" scrollable="true" bounds="[1344,327][1344,2776]" row-count="110" scroll-forward="true" scroll-backward="true">
+                                      <node index="0" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,327][1344,400]" row-index="9">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,172][2688,400]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,172][2688,400]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,172][2688,400]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,193][1572,379]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1426,236][1570,380]" />
+                                              <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1389,193][1533,337]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,236][1875,286]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,236][1875,286]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,286][2056,336]" />
+                                            <node index="4" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,172][2688,400]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="1" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,400][1344,628]" row-index="10">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,400][2688,628]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,400][2688,628]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,400][2688,628]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,421][1572,607]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1401,436][1557,592]" />
+                                              <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1524,559][1572,607]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,464][1667,514]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,464][1667,514]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,514][1877,564]" />
+                                            <node index="4" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,400][2688,628]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="2" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,628][1344,856]" row-index="11">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,628][2688,856]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,628][2688,856]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,628][2688,856]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,649][1572,835]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1401,664][1557,820]" />
+                                              <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1524,787][1572,835]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,692][2014,742]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,692][2014,742]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,742][1877,792]" />
+                                            <node index="4" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,628][2688,856]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="3" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,856][1344,1084]" row-index="12">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,856][2688,1084]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,856][2688,1084]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,856][2688,1084]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,877][1572,1063]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1426,920][1570,1064]" />
+                                              <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1389,877][1533,1021]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,920][1818,970]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,920][1818,970]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,970][1877,1020]" />
+                                            <node index="4" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,856][2688,1084]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="4" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1084][1344,1312]" row-index="13">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1084][2688,1312]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,1084][2688,1312]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,1084][2688,1312]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,1105][1572,1291]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1401,1120][1557,1276]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1148][1914,1198]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1148][1914,1198]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1198][2055,1248]" />
+                                            <node index="4" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[2067,1198][2126,1248]" />
+                                            <node index="5" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1084][2688,1312]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="5" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1312][1344,1540]" row-index="14">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1312][2688,1540]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,1312][2688,1540]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,1312][2688,1540]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,1333][1572,1519]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1401,1348][1557,1504]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1376][1996,1426]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1376][1996,1426]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1426][1877,1476]" />
+                                            <node index="4" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1312][2688,1540]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="6" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1540][1344,1768]" row-index="15">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1540][2688,1768]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,1540][2688,1768]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,1540][2688,1768]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,1561][1572,1747]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1426,1604][1570,1748]" />
+                                              <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1389,1561][1533,1705]" />
+                                              <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1524,1699][1572,1747]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1604][1784,1654]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1604][1784,1654]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1654][1999,1704]" />
+                                            <node index="4" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1540][2688,1768]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="7" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1768][1344,1996]" row-index="16">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1768][2688,1996]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,1768][2688,1996]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,1768][2688,1996]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,1789][1572,1975]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1426,1832][1570,1976]" />
+                                              <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1389,1789][1533,1933]" />
+                                              <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1524,1927][1572,1975]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1832][1847,1882]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1832][1847,1882]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,1882][2210,1932]" />
+                                            <node index="4" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2219,1889][2255,1925]" />
+                                            <node index="5" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1768][2688,1996]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="8" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1996][1344,2224]" row-index="17">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1996][2688,2224]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,1996][2688,2224]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,1996][2688,2224]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,2017][1572,2203]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1426,2060][1570,2204]" />
+                                              <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1389,2017][1533,2161]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2060][1823,2110]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2060][1823,2110]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2110][1988,2160]" />
+                                            <node index="4" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[2000,2110][2050,2160]" />
+                                            <node index="5" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,1996][2688,2224]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="9" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,2224][1344,2452]" row-index="18">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,2224][2688,2452]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,2224][2688,2452]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,2224][2688,2452]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,2245][1572,2431]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1386,2245][1572,2431]" />
+                                              <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1392,2251][1566,2425]" />
+                                              <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1401,2260][1557,2416]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2288][1851,2338]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2288][1851,2338]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2338][2164,2388]" />
+                                            <node index="4" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[2176,2338][2226,2388]" />
+                                            <node index="5" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,2224][2688,2452]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="10" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,2452][1344,2680]" row-index="19">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,2452][2688,2680]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,2452][2688,2680]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,2452][2688,2680]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,2473][1572,2659]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1426,2516][1570,2660]" />
+                                              <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1389,2473][1533,2617]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2516][2510,2566]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2516][2510,2566]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2566][2366,2616]" />
+                                            <node index="4" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[2378,2566][2428,2616]" />
+                                            <node index="5" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,2452][2688,2680]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                      <node index="11" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,2680][1344,2776]" row-index="20">
+                                        <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,2680][2688,2908]">
+                                          <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,2680][2688,2908]">
+                                            <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1344,2680][2688,2908]" />
+                                            <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1386,2701][1572,2887]">
+                                              <node index="0" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1386,2701][1572,2887]" />
+                                              <node index="1" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1392,2707][1566,2881]" />
+                                              <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1401,2716][1557,2872]" />
+                                            </node>
+                                            <node index="2" text="" resource-id="" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2744][1941,2794]">
+                                              <node index="0" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2744][1941,2794]" />
+                                            </node>
+                                            <node index="3" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1614,2794][2183,2844]" />
+                                            <node index="4" text="[redacted]" resource-id="" class="android.widget.TextView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[2195,2794][2245,2844]" />
+                                            <node index="5" text="" resource-id="" class="android.widget.Button" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,2680][2688,2908]" />
+                                          </node>
+                                        </node>
+                                      </node>
+                                    </node>
+                                  </node>
+                                </node>
+                                <node index="2" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[1344,2694][1344,2776]">
+                                  <node index="0" text="" resource-id="" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1344,2694][1344,2776]">
+                                    <node index="0" text="[redacted]" resource-id="com.instagram.android:id/upsell_title" class="android.widget.TextView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[1714,2712][1344,2758]" />
+                                    <node index="1" text="" resource-id="com.instagram.android:id/upsell_close" class="android.widget.ImageView" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[2622,2717][1344,2753]" />
+                                  </node>
+                                </node>
+                                <node index="3" text="" resource-id="" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2580,2260][1344,2776]">
+                                  <node index="0" text="" resource-id="com.instagram.android:id/direct_quick_snap_consumption_preview" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="true" scrollable="false" bounds="[2580,2260][1344,2776]">
+                                    <node index="0" text="" resource-id="com.instagram.android:id/image_stack_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2580,2260][1344,2776]">
+                                      <node index="0" text="" resource-id="com.instagram.android:id/first_image" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2590,2348][1344,2748]">
+                                        <node index="0" text="" resource-id="" class="android.widget.ImageView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2590,2348][1344,2748]" />
+                                        <node index="1" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2637,2389][1344,2475]">
+                                          <node index="0" text="" resource-id="quick_snap_corner_stack_author_avatar_0000000000" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[2637,2389][1344,2475]" />
+                                        </node>
+                                      </node>
+                                      <node index="1" text="" resource-id="com.instagram.android:id/second_image" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2580,2367][1344,2687]">
+                                        <node index="0" text="" resource-id="" class="android.widget.ImageView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2580,2367][1344,2687]" />
+                                        <node index="1" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2594,2399][1344,2468]">
+                                          <node index="0" text="" resource-id="quick_snap_corner_stack_author_avatar_0000000000" class="android.widget.ImageView" package="com.instagram.android" content-desc="[redacted]" clickable="false" scrollable="false" bounds="[2594,2399][1344,2468]" />
+                                        </node>
+                                      </node>
+                                    </node>
+                                  </node>
+                                </node>
+                              </node>
+                            </node>
+                          </node>
+                          <node index="3" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2688,159][1344,2776]" row-index="0">
+                            <node index="0" text="" resource-id="com.instagram.android:id/layout_container_swipeable" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[2688,159][1344,2776]" />
+                          </node>
+                          <node index="4" text="" resource-id="" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[4032,159][1344,2776]" row-index="0">
+                            <node index="0" text="" resource-id="com.instagram.android:id/layout_container_swipeable" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[4032,159][1344,2776]" />
+                          </node>
+                        </node>
+                      </node>
+                      <node index="2" text="" resource-id="com.instagram.android:id/clips_expanded_touch_view" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2686][1344,2806]" />
+                      <node index="3" text="" resource-id="com.instagram.android:id/tab_bar_shadow" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2775][1344,2776]" />
+                      <node index="4" text="" resource-id="com.instagram.android:id/tab_bar" class="android.widget.LinearLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,2776][1344,2920]">
+                        <node index="0" text="" resource-id="com.instagram.android:id/feed_tab" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="Home" clickable="true" scrollable="false" bounds="[0,2776][268,2920]">
+                          <node index="0" text="" resource-id="com.instagram.android:id/tab_icon" class="android.widget.ImageView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[98,2812][170,2884]" />
+                        </node>
+                        <node index="1" text="" resource-id="com.instagram.android:id/clips_tab" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="Reels" clickable="true" scrollable="false" bounds="[268,2776][537,2920]">
+                          <node index="0" text="" resource-id="com.instagram.android:id/tab_icon" class="android.widget.ImageView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[366,2812][438,2884]" />
+                        </node>
+                        <node index="2" text="" resource-id="com.instagram.android:id/direct_tab" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[537,2776][806,2920]">
+                          <node index="0" text="" resource-id="com.instagram.android:id/tab_icon" class="android.widget.ImageView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[635,2812][707,2884]" />
+                          <node index="1" text="[redacted]" resource-id="com.instagram.android:id/notification" class="android.widget.TextView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[692,2869][722,2899]" />
+                        </node>
+                        <node index="3" text="" resource-id="com.instagram.android:id/search_tab" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="Search and explore" clickable="true" scrollable="false" bounds="[806,2776][1075,2920]">
+                          <node index="0" text="" resource-id="com.instagram.android:id/tab_icon" class="android.widget.ImageView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[904,2812][976,2884]" />
+                        </node>
+                        <node index="4" text="" resource-id="com.instagram.android:id/profile_tab" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="[redacted]" clickable="true" scrollable="false" bounds="[1075,2776][1344,2920]">
+                          <node index="0" text="" resource-id="com.instagram.android:id/wrapper" class="android.view.ViewGroup" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1075,2776][1344,2920]">
+                            <node index="0" text="" resource-id="com.instagram.android:id/container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1165,2803][1255,2893]">
+                              <node index="0" text="" resource-id="com.instagram.android:id/tab_avatar" class="android.widget.ImageView" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1165,2803][1255,2893]" />
+                            </node>
+                            <node index="1" text="" resource-id="com.instagram.android:id/led_badge" class="android.view.View" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[1231,2863][1261,2893]" />
+                          </node>
+                        </node>
+                      </node>
+                    </node>
+                  </node>
+                </node>
+                <node index="1" text="" resource-id="com.instagram.android:id/bottom_sheet_camera_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,159][1344,2920]" />
+              </node>
+              <node index="1" text="" resource-id="com.instagram.android:id/modal_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,0][1344,2920]" />
+              <node index="2" text="" resource-id="com.instagram.android:id/overlay_layout_container" class="android.widget.FrameLayout" package="com.instagram.android" content-desc="" clickable="false" scrollable="false" bounds="[0,0][1344,2920]" />
+            </node>
+          </node>
+        </node>
+      </node>
+    </node>
+  </node>
+</hierarchy>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reel Pilot — NO INTERNET BY DESIGN.
+
+  This app intentionally declares NO android.permission.INTERNET (nor any other
+  networking permission). It must be structurally incapable of network access:
+  no analytics, no telemetry, no crash reporting, no networking libraries.
+
+  It requests NO runtime or special permissions at all. The only permission here is
+  BIND_ACCESSIBILITY_SERVICE, declared ON the service (it is held by the system so it
+  may bind the service; the app does not request it).
+
+  The floating controls are TYPE_ACCESSIBILITY_OVERLAY windows drawn by the connected
+  accessibility service, so SYSTEM_ALERT_WINDOW ("draw over other apps") is NOT needed.
+
+  Do not add INTERNET or any other permission to this file.
+
+  allowBackup="false" + data_extraction_rules: the only data is the user's own settings,
+  and keeping them out of cloud backup and device transfer means nothing at all leaves the
+  phone — as the privacy policy says.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ReelPilot">
+
+        <!-- In-app onboarding / settings (Jetpack Compose). -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.ReelPilot">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          The "brain": reads Instagram's on-screen view hierarchy on demand.
+          Bound by the system via BIND_ACCESSIBILITY_SERVICE and scoped to
+          com.instagram.android (see accessibility_service_config.xml).
+        -->
+        <service
+            android:name=".service.ReelPilotAccessibilityService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+    </application>
+
+</manifest>

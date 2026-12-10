@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reel Pilot foreground mark: a stylized white "play" triangle, centered within
+  the adaptive-icon safe zone. Original geometry — not Instagram's glyph.
+  Rounded corners come from the round stroke join. Doubles as the monochrome icon.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M44,38 L44,70 L74,54 Z" />
+</vector>

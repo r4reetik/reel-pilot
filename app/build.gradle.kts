@@ -1,0 +1,177 @@
+import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.android.application)
+    // Kotlin comes from AGP's built-in Kotlin support (android.builtInKotlin). Only the
+    // Compose compiler plugin is applied explicitly; AGP then enables the Compose feature.
+    alias(libs.plugins.kotlin.compose)
+}
+
+// ---- Version ----------------------------------------------------------------------------
+// Single source of truth: version.properties at the repo root (`version=MAJOR.MINOR.PATCH`,
+// optionally with a pre-release suffix such as `-rc.1`). scripts/release.sh bumps it; see
+// docs/RELEASING.md. Play needs a strictly increasing versionCode, so it is derived:
+//   versionCode = MAJOR * 10000 + MINOR * 100 + PATCH        (1.5.0 -> 10500)
+// which is why MINOR and PATCH must stay below 100. A pre-release suffix doesn't change the
+// code (1.6.0-rc.1 and 1.6.0 are both 10600). Builds before 1.5.0 used codes 1..6.
+val versionFile = layout.settingsDirectory.file("version.properties")
+val appVersionName: String = run {
+    val text = providers.fileContents(versionFile).asText.orNull
+        ?: throw GradleException("Missing ${versionFile.asFile}: it must contain a line like `version=1.5.0`.")
+    Properties().apply { load(text.reader()) }.getProperty("version")?.trim()
+        ?: throw GradleException("version.properties has no `version=` entry (expected e.g. `version=1.5.0`).")
+}
+val appVersionCode: Int = run {
+    val semver = Regex("""(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?""")
+    val parts = semver.matchEntire(appVersionName)?.groupValues?.subList(1, 4)?.map { it.toLongOrNull() }
+    if (parts == null || parts.any { it == null }) {
+        throw GradleException(
+            "version.properties: `version=$appVersionName` is not a semantic version. Expected " +
+                "MAJOR.MINOR.PATCH without leading zeros, e.g. 1.5.0 (or 1.6.0-rc.1 for a pre-release).",
+        )
+    }
+    val (major, minor, patch) = parts.map { it!! }
+    if (minor >= 100 || patch >= 100) {
+        throw GradleException(
+            "version.properties: `version=$appVersionName`: MINOR and PATCH must be below 100, because " +
+                "versionCode = MAJOR * 10000 + MINOR * 100 + PATCH. Bump the next component instead.",
+        )
+    }
+    val code = major * 10_000 + minor * 100 + patch
+    // Google Play's ceiling for versionCode.
+    if (code > 2_100_000_000L) throw GradleException("versionCode $code for $appVersionName exceeds Play's limit.")
+    code.toInt()
+}
+
+tasks.register("printVersion") {
+    group = "help"
+    description = "Prints versionName and versionCode as derived from version.properties."
+    // Plain values only, so the action is configuration-cache safe.
+    val printedName = appVersionName
+    val printedCode = appVersionCode
+    doLast {
+        println("versionName=$printedName")
+        println("versionCode=$printedCode")
+    }
+}
+
+// ---- Release signing (Play upload key) --------------------------------------------------
+// Each value is looked up in this order, first hit wins:
+//   1. environment (CI): REEL_PILOT_KEYSTORE_FILE, REEL_PILOT_KEYSTORE_PASSWORD,
+//      REEL_PILOT_KEY_ALIAS, REEL_PILOT_KEY_PASSWORD (see .github/workflows/release.yml);
+//   2. keystore.properties at the repo root: git-ignored, never committed (see
+//      keystore.properties.example).
+// With no keystore file from either source, release builds are produced unsigned. That is fine
+// for local checks and CI, but Play and sideloading need a build signed with the upload key.
+val keystoreProps = Properties().apply {
+    providers.fileContents(layout.settingsDirectory.file("keystore.properties")).asText.orNull
+        ?.let { load(it.reader()) }
+}
+
+fun signingValue(envName: String, propName: String): String? =
+    providers.environmentVariable(envName).orNull?.takeIf { it.isNotBlank() }
+        ?: keystoreProps.getProperty(propName)?.trim()?.takeIf { it.isNotEmpty() }
+
+val uploadStorePath = signingValue("REEL_PILOT_KEYSTORE_FILE", "storeFile")
+val uploadStorePassword = signingValue("REEL_PILOT_KEYSTORE_PASSWORD", "storePassword")
+val uploadKeyAlias = signingValue("REEL_PILOT_KEY_ALIAS", "keyAlias")
+val uploadKeyPassword = signingValue("REEL_PILOT_KEY_PASSWORD", "keyPassword")
+if (uploadStorePath != null) {
+    val missing = listOfNotNull(
+        "keystore password (REEL_PILOT_KEYSTORE_PASSWORD / storePassword)".takeIf { uploadStorePassword == null },
+        "key alias (REEL_PILOT_KEY_ALIAS / keyAlias)".takeIf { uploadKeyAlias == null },
+        "key password (REEL_PILOT_KEY_PASSWORD / keyPassword)".takeIf { uploadKeyPassword == null },
+    )
+    // Not fatal here, so debug builds keep working; signing the release fails later with AGP's error.
+    if (missing.isNotEmpty()) logger.warn("Release signing is incomplete, missing: ${missing.joinToString()}.")
+}
+
+android {
+    namespace = "com.r4reetik.reelpilot"
+    // Latest stable platform. Required by the latest AndroidX/Compose libraries
+    // (they request compileSdk 37). targetSdk stays at 36 — a separate, stable
+    // runtime-behavior choice.
+    compileSdk {
+        version = release(37)
+    }
+
+    defaultConfig {
+        applicationId = "com.r4reetik.reelpilot"
+        minSdk = 33
+        targetSdk = 36
+        // From version.properties (see the top of this file). Play requires a strictly
+        // increasing versionCode for every upload.
+        versionCode = appVersionCode
+        versionName = appVersionName
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (uploadStorePath != null) {
+            create("upload") {
+                // Relative paths are resolved against the repo root.
+                storeFile = File(uploadStorePath).takeIf { it.isAbsolute }
+                    ?: layout.settingsDirectory.file(uploadStorePath).asFile
+                storePassword = uploadStorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = uploadKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Fast iteration: no shrinking/obfuscation in debug.
+        }
+        release {
+            // R8 (full mode is enabled in gradle.properties) + resource shrinking.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (uploadStorePath != null) signingConfig = signingConfigs.getByName("upload")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true // exposes BuildConfig.DEBUG for the dev-only scan trigger
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+    }
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.activity.compose)
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.ui.tooling.preview)
+    implementation(libs.androidx.material3)
+
+    debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.test.manifest)
+
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+}

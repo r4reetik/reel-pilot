@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Scoped to Instagram only (android:packageNames) so the service never wakes for
+  other apps — battery first. canRetrieveWindowContent lets us read the DM thread's
+  view hierarchy on demand.
+
+  accessibilityFlags:
+   - flagReportViewIds: REQUIRED so getViewIdResourceName() returns the
+     "com.instagram.android:id/…" ids our Matcher keys off (without it every
+     viewIdResourceName is null and all id matching silently fails).
+   - flagIncludeNotImportantViews: REQUIRED so the tree includes views Instagram
+     marks not-important-for-accessibility (the media card's inner reel/post views
+     are pruned without it — getRootInActiveWindow returns a shallow tree). This is
+     the same flag uiautomator uses, which is why its dumps see the full tree.
+   - flagRetrieveInteractiveWindows: lets us inspect windows robustly.
+
+  canPerformGestures: REQUIRED so dispatchGesture() actually injects taps/swipes.
+  WITHOUT it dispatchGesture silently no-ops (returns false) — the play button's tap
+  never opens the reel. (ACTION_CLICK on the card's clickable ancestor does NOT open
+  the viewer, so the tap really does need a real injected gesture.)
+
+  canRequestFilterKeyEvents: declares the CAPABILITY to see hardware key presses, for
+  the optional volume-key mode. The matching flag (flagRequestFilterKeyEvents) is NOT
+  set here — the service turns it on at runtime only while that mode is enabled, and
+  even then acts only on Volume Up/Down while a reel opened from a chat is on screen.
+
+  summary / settingsActivity: the one-liner and the "Settings" link on the system's
+  Accessibility page for Reel Pilot (the link opens the app).
+
+  isAccessibilityTool is deliberately NOT set: Reel Pilot is a convenience tool, not an
+  assistive tool for people with disabilities, so Google Play forbids claiming it.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeWindowsChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews|flagRetrieveInteractiveWindows"
+    android:canPerformGestures="true"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/accessibility_service_description"
+    android:summary="@string/accessibility_service_summary"
+    android:settingsActivity="com.r4reetik.reelpilot.MainActivity"
+    android:notificationTimeout="100"
+    android:packageNames="com.instagram.android" />

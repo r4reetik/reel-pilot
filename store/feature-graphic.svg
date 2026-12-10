@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><g transform="translate(0,262)">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6D2EF5"/>
+      <stop offset="0.5" stop-color="#E3318E"/>
+      <stop offset="1" stop-color="#FF9A3E"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="500" fill="url(#g)"/>
+  <!-- the pill: ‹  emoji slot  › -->
+  <g transform="translate(96,190)">
+    <rect width="300" height="120" rx="60" fill="#1A1A1C" fill-opacity="0.92"/>
+    <path d="M78,38 L56,60 L78,82" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="150" cy="60" r="22" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="5"/>
+    <path d="M222,38 L244,60 L222,82" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="470" y="232" font-family="-apple-system, 'SF Pro Display', Helvetica, Arial, sans-serif" font-size="72" font-weight="700" fill="#fff">Reel Pilot</text>
+  <text x="472" y="290" font-family="-apple-system, 'SF Pro Text', Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#fff" fill-opacity="0.92">Next and previous for the reels</text>
+  <text x="472" y="330" font-family="-apple-system, 'SF Pro Text', Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#fff" fill-opacity="0.92">friends send you in DMs.</text>
+</g></svg>

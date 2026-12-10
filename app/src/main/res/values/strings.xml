@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Reel Pilot</string>
+
+    <!-- Shown to the user in Settings > Accessibility for this service. -->
+    <string name="accessibility_service_description">Reel Pilot reads the screen only while Instagram is open, to find the reels and posts other people shared with you in a direct-message chat. When you press Next or Previous (or a volume key, if you turned that on), it taps and scrolls in Instagram for you to open the next one. Nothing is stored or sent anywhere — Reel Pilot has no internet access. Not affiliated with Instagram or Meta.</string>
+
+    <!-- One-line summary under the app's name in Settings > Accessibility. -->
+    <string name="accessibility_service_summary">Step through reels shared with you in Instagram chats.</string>
+
+    <!-- Screen-reader labels for the floating controls. -->
+    <string name="cd_play">Play the shared reel on screen</string>
+    <!-- The play button while a play is still searching: tapping it then stops the search. -->
+    <string name="cd_cancel_search">Cancel search</string>
+    <!-- The pill's reaction slot while it shows a spinner. -->
+    <string name="cd_loading">Loading</string>
+    <string name="cd_previous">Previous shared reel</string>
+    <string name="cd_next">Next shared reel</string>
+    <string name="cd_close">Close the reel</string>
+    <string name="cd_reaction">Your reaction: %1$s</string>
+    <string name="cd_reacted">Reacted</string>
+    <string name="cd_no_reaction">No reaction</string>
+
+</resources>

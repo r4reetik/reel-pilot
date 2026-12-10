@@ -1,0 +1,28 @@
+version: 2
+updates:
+  # Gradle: the version catalog (gradle/libs.versions.toml), plugins and the wrapper.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Minor and patch updates arrive together in one PR; major updates (AGP, Kotlin, ...)
+      # get a PR each, since they tend to need changes.
+      gradle-minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+      include: scope
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+      include: scope

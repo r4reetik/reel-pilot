@@ -1,0 +1,39 @@
+# ---- Gradle / Android build output ----
+.gradle/
+.kotlin/
+build/
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+*.idsig
+output-metadata.json
+
+# ---- Local machine config ----
+local.properties
+*.iml
+.idea/
+.DS_Store
+.vscode/
+
+# ---- Signing: never commit keys or their passwords ----
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# ---- Instagram UI captures ----
+# Raw uiautomator dumps / screenshots from a real account contain names and messages.
+# Only sanitized fixtures (app/src/test/resources/fixtures, see scripts/sanitize-dump.py)
+# belong in the repo.
+/recon/
+*.raw.xml
+
+# ---- Misc local artefacts ----
+code-review.txt
+*.log
+
+# ---- Release workflow output (see .github/workflows/release.yml) ----
+/dist/

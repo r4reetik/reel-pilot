@@ -39,7 +39,8 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
   Instagram's vanish-mode hint into view, and a tap during that nudge could miss.
 - All Instagram view ids now live in one place, each with fallbacks for older Instagram
   versions, and debug logging is compiled out of release builds entirely.
-- Updated the build to Gradle 9.9 and the latest AndroidX patch releases.
+- Updated the build to Gradle 9.9, Kotlin 2.5, Compose 1.13 (Material 3 1.5) and the latest
+  AndroidX releases. It now compiles against Android SDK platform 37.2.
 - The pill's buttons are bigger touch targets (48 dp) and the pill is no wider than before.
   In right-to-left languages its arrows no longer point the wrong way.
 - The **Transparency** settings are now **Opacity** settings, with a 25% minimum: at 0% the

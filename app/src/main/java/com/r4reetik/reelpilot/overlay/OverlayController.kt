@@ -15,18 +15,19 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.core.view.isVisible
+import com.r4reetik.reelpilot.core.bestEffort
 import com.r4reetik.reelpilot.data.AppState
 import com.r4reetik.reelpilot.data.DmContext
 import com.r4reetik.reelpilot.data.PrefsRepository
 import com.r4reetik.reelpilot.instagram.Reaction
+import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
-import kotlin.math.hypot
-import kotlin.math.roundToInt
 
 /**
  * Owns the floating on-screen controls: an accessibility-overlay window drawn by the
@@ -162,9 +163,9 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         snapAnimator = null
         container?.removeCallbacks(showSpinner)
         setDebugBox(null)
-        anchorView?.let { runCatching { windowManager.removeView(it) } }
+        anchorView?.let { bestEffort { windowManager.removeView(it) } }
         anchorView = null
-        container?.let { runCatching { windowManager.removeView(it) } }
+        container?.let { bestEffort { windowManager.removeView(it) } }
         container = null
         buttonView = null
         pillView = null
@@ -187,7 +188,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         val frame = container ?: return
         if (frame.isVisible) {
             frame.isVisible = false
-            runCatching { windowManager.updateViewLayout(frame, params) }
+            bestEffort { windowManager.updateViewLayout(frame, params) }
         }
     }
 
@@ -304,7 +305,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         lp.x = edgeX(onLeft, width, bounds.width())
         lp.y = clampY((yFraction * bounds.height()).roundToInt(), height, bounds.height())
         lp.alpha = windowAlpha()
-        runCatching { windowManager.updateViewLayout(frame, lp) }
+        bestEffort { windowManager.updateViewLayout(frame, lp) }
     }
 
     /**
@@ -314,7 +315,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
      */
     fun setDebugBox(rect: Rect?) {
         if (rect == null) {
-            debugBoxView?.let { runCatching { windowManager.removeView(it) } }
+            debugBoxView?.let { bestEffort { windowManager.removeView(it) } }
             debugBoxView = null
             return
         }
@@ -334,9 +335,9 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
                 x = 0
                 y = 0
             }
-            runCatching { windowManager.addView(box, lp) }
+            val added = runCatching { windowManager.addView(box, lp) }
                 .onFailure { Log.w(TAG, "debug box addView failed", it) }
-                .getOrNull() ?: return
+            if (added.isFailure) return
             box.also { debugBoxView = it }
         }
         view.setBox(rect)
@@ -457,7 +458,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         }
         if (flags == lp.flags) return
         lp.flags = flags
-        runCatching { windowManager.updateViewLayout(frame, lp) }
+        bestEffort { windowManager.updateViewLayout(frame, lp) }
     }
 
     /**
@@ -512,7 +513,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         val alpha = windowAlpha()
         if (lp.alpha == alpha) return
         lp.alpha = alpha
-        runCatching { windowManager.updateViewLayout(frame, lp) }
+        bestEffort { windowManager.updateViewLayout(frame, lp) }
     }
 
     // ---------------------------------------------------------------------------
@@ -580,7 +581,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         val h = frame.height.orDefault(buttonSizePx)
         lp.x = clampX((downParamX + (rawX - downRawX)).toInt(), w, bounds.width())
         lp.y = clampY((downParamY + (rawY - downRawY)).toInt(), h, bounds.height())
-        runCatching { windowManager.updateViewLayout(frame, lp) }
+        bestEffort { windowManager.updateViewLayout(frame, lp) }
     }
 
     /**
@@ -606,7 +607,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
             addUpdateListener {
                 lp.x = it.animatedValue as Int
                 lp.y = targetY
-                runCatching { windowManager.updateViewLayout(frame, lp) }
+                bestEffort { windowManager.updateViewLayout(frame, lp) }
             }
             start()
         }

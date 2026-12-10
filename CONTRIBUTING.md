@@ -30,7 +30,7 @@ You need:
   export JAVA_HOME="$HOME/android-studio/jbr"
   ```
 
-- **Android SDK Platform 37** (`compileSdk 37`; `targetSdk` is 36, `minSdk` 33). Android
+- **Android SDK Platform 37.2** (`compileSdk` 37.2; `targetSdk` is 36, `minSdk` 33). Android
   Studio writes the SDK location to `local.properties`; on the command line `ANDROID_HOME`
   works too. AGP downloads missing SDK packages if their licenses are accepted.
 - **A device or emulator with Android 13 or newer** and Instagram installed and signed in.
@@ -38,7 +38,9 @@ You need:
   seen.
 
 The build uses AGP 9's **built-in Kotlin**. Don't apply `org.jetbrains.kotlin.android`; only the
-Compose compiler plugin is applied explicitly.
+Compose compiler plugin is applied explicitly. Its version (`kotlin` in
+`gradle/libs.versions.toml`) also sets the Kotlin version the app compiles with, so bump it as
+one, as Dependabot does.
 
 ## Build, run, test
 

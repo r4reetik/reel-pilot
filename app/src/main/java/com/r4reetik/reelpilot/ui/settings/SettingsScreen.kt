@@ -21,12 +21,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -357,12 +359,18 @@ private fun OpacitySlider(
     onValueChangeFinished: () -> Unit,
 ) {
     val percent = "${(value * 100).roundToInt()}%"
+    // The card owns the value (the drag value, else the stored one); the state only mirrors it
+    // so the thumb also follows a change made elsewhere. During a drag the two already agree.
+    val state = remember { SliderState(value, /* steps: continuous */ 0, PrefsRepository.MIN_ALPHA..1f) }
+    LaunchedEffect(value) { state.value = value }
     Column {
         Slider(
-            value = value,
-            onValueChange = onValueChange,
+            state = state,
+            onValueChange = {
+                state.value = it
+                onValueChange(it)
+            },
             onValueChangeFinished = onValueChangeFinished,
-            valueRange = PrefsRepository.MIN_ALPHA..1f,
             colors = SliderDefaults.colors(thumbColor = BrandPrimary, activeTrackColor = BrandPrimary),
             // Spoken as e.g. "Floating button opacity, 90%" — the same number as shown
             // below (TalkBack would otherwise give a percentage of the 25–100% range).

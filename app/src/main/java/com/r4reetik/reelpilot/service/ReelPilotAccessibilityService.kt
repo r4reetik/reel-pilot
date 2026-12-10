@@ -17,6 +17,7 @@ import android.view.accessibility.AccessibilityEvent
 import com.r4reetik.reelpilot.BuildConfig
 import com.r4reetik.reelpilot.core.Logger
 import com.r4reetik.reelpilot.core.UiNode
+import com.r4reetik.reelpilot.core.bestEffort
 import com.r4reetik.reelpilot.data.AppState
 import com.r4reetik.reelpilot.data.DmContext
 import com.r4reetik.reelpilot.data.PrefsRepository
@@ -562,7 +563,7 @@ class ReelPilotAccessibilityService : AccessibilityService() {
 
     private fun unregisterDevScanReceiver() {
         devScanReceiver?.let {
-            runCatching { unregisterReceiver(it) }
+            bestEffort { unregisterReceiver(it) }
             devScanReceiver = null
         }
     }

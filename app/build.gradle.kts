@@ -89,11 +89,11 @@ if (uploadStorePath != null) {
 
 android {
     namespace = "com.r4reetik.reelpilot"
-    // Latest stable platform. Required by the latest AndroidX/Compose libraries
-    // (they request compileSdk 37). targetSdk stays at 36 — a separate, stable
-    // runtime-behavior choice.
+    // Latest stable platform (37.2). The Compose libraries need at least 37.1 (Compose 1.13
+    // checks it in its AAR metadata). targetSdk stays at 36: that is a separate choice about
+    // runtime behavior, not about which APIs we compile against.
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {

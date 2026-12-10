@@ -27,14 +27,15 @@ object Matcher {
     fun isInstagramPackage(packageName: CharSequence?): Boolean = packageName?.toString() == IgIds.PACKAGE
 
     /**
-     * Inside a DM chat: the message list plus at least one other piece of chat chrome (the
-     * composer or the chat header). Two independent signals keep it conservative — no other
-     * Instagram screen has the list — while tolerating either one being renamed or missing
-     * (e.g. a chat you can't reply to has no composer).
+     * Inside a DM chat: the message list (classic, or the Compose one Instagram is testing)
+     * plus at least one other piece of chat chrome (the composer or the chat header). Two
+     * independent signals keep it conservative — no other Instagram screen has the list —
+     * while tolerating either one being renamed or missing (e.g. a chat you can't reply to
+     * has no composer).
      */
     fun isInDmThread(root: UiNode?): Boolean {
         root ?: return false
-        if (!has(root, IgIds.MESSAGE_LIST)) return false
+        if (!has(root, IgIds.MESSAGE_LIST) && !has(root, IgIds.MESSAGE_LIST_COMPOSE)) return false
         return has(root, IgIds.COMPOSER_INPUT) || has(root, IgIds.THREAD_HEADER) || has(root, IgIds.COMPOSER_BAR)
     }
 
@@ -113,6 +114,8 @@ object Matcher {
      */
     fun looksLikeGroupThread(root: UiNode?): Boolean {
         root ?: return false
+        // The Compose chat: by its structure (it has no ids).
+        if (!has(root, IgIds.MESSAGE_LIST)) findThreadScrollable(root)?.let { return ComposeChat.looksLikeGroup(it) }
         if (has(root, IgIds.REACTORS) || has(root, IgIds.GROUP_SEEN)) return true
         // Legacy (pre-v458) header: an outer avatar plus two stacked member avatars.
         if (all(root, IgIds.HEADER_AVATAR_LEGACY).size >= 3) return true
@@ -122,8 +125,45 @@ object Matcher {
         return all(root, IgIds.SENDER_NAME).any { it.parent()?.viewId in listIds }
     }
 
-    /** The chat's scrollable message list — the scroll target, and the base of the viewport. */
-    fun findThreadScrollable(root: UiNode?): UiNode? = root?.let { first(it, IgIds.MESSAGE_LIST) }
+    /**
+     * The chat's scrollable message list — the scroll target, and the base of the viewport.
+     * In the Compose chat it's the first scrollable node inside its host ([ComposeChat]).
+     */
+    fun findThreadScrollable(root: UiNode?): UiNode? {
+        root ?: return null
+        first(root, IgIds.MESSAGE_LIST)?.let { return it }
+        return first(root, IgIds.MESSAGE_LIST_COMPOSE)?.let(ComposeChat::listIn)
+    }
+
+    /** Is [list] (from [findThreadScrollable]) the Compose chat's list? */
+    private fun isComposeList(list: UiNode): Boolean = list.viewId !in IgIds.MESSAGE_LIST.full
+
+    /**
+     * The message rows on screen as (bounds, content hash), for measuring how far the list
+     * moved across one of Reel Pilot's own scrolls in a chat that doesn't number its rows
+     * (see [ListShift]). Rows cut off by the list's edges are left out: their visible part
+     * changes as they move. Reads every row's subtree, so it's only called around scrolls.
+     */
+    fun rowSignatures(root: UiNode?): List<RowSignature>? {
+        val list = findThreadScrollable(root) ?: return null
+        val edges = list.bounds()
+        val out = ArrayList<RowSignature>(list.childCount)
+        for (i in 0 until list.childCount) {
+            val row = list.child(i, prefetch = false) ?: continue
+            row.refresh()
+            val b = row.bounds()
+            if (b.isEmpty || b.top <= edges.top || b.bottom >= edges.bottom) continue
+            var hash = 17
+            for ((node, depth) in row.walk(maxNodes = MAX_ROW_NODES, maxDepth = MAX_ROW_DEPTH)) {
+                hash = 31 * hash + depth
+                hash = 31 * hash + (node.className?.hashCode() ?: 0)
+                hash = 31 * hash + (node.text?.hashCode() ?: 0)
+                hash = 31 * hash + (node.contentDescription?.hashCode() ?: 0)
+            }
+            out.add(RowSignature(b, hash))
+        }
+        return out
+    }
 
     /**
      * A cheap "where is the list scrolled to" reading — the row and top edge of each message
@@ -180,6 +220,21 @@ object Matcher {
      */
     fun findMediaNodes(root: UiNode?, detectPosts: Boolean): List<MediaMatch> {
         if (root == null) return emptyList()
+        if (!has(root, IgIds.MESSAGE_LIST)) {
+            findThreadScrollable(root)?.let { list -> return mediaIn(root, list, detectPosts) }
+        }
+        return classicMediaNodes(root, detectPosts)
+    }
+
+    /** [findMediaNodes] for a [list] already found. */
+    private fun mediaIn(root: UiNode, list: UiNode, detectPosts: Boolean): List<MediaMatch> =
+        if (isComposeList(list)) {
+            ComposeChat.mediaNodes(list, root.bounds().exactCenterX, detectPosts)
+        } else {
+            classicMediaNodes(root, detectPosts)
+        }
+
+    private fun classicMediaNodes(root: UiNode, detectPosts: Boolean): List<MediaMatch> {
         val windowCenterX = root.bounds().exactCenterX
         val quotes = all(root, IgIds.REPLY_CONTEXT).map { it.bounds() }
         val matches = ArrayList<MediaMatch>()
@@ -211,7 +266,9 @@ object Matcher {
      * 0). Two reels from the same creator have identical keys — a reel card carries nothing
      * but the creator — so the row is what tells them apart. The list's children are
      * refreshed because the cache can hold pre-scroll bounds for a moment after a scroll.
-     * [ThreadSnapshot.visibleRows] counts only rows with some height on screen.
+     * [ThreadSnapshot.visibleRows] counts only rows with some height on screen. The Compose
+     * chat reports no rows at all: its items have a null row, and the Navigator tells them
+     * apart by position instead.
      */
     fun threadSnapshot(root: UiNode, detectPosts: Boolean): ThreadSnapshot? {
         val list = findThreadScrollable(root) ?: return null
@@ -226,7 +283,7 @@ object Matcher {
             if (bounds.height <= 0) continue
             rows.add(bounds to row)
         }
-        val items = AnchorMath.sortedTopToBottom(findMediaNodes(root, detectPosts)) { it.bounds }.map { match ->
+        val items = AnchorMath.sortedTopToBottom(mediaIn(root, list, detectPosts)) { it.bounds }.map { match ->
             val centerY = match.bounds.exactCenterY
             val row = rows.firstOrNull { (b, _) -> centerY >= b.top && centerY < b.bottom }?.second
             ThreadItem(match, signatureFor(match.node, match.type), row)
@@ -239,6 +296,7 @@ object Matcher {
             canScrollNewer = list.canScrollForward,
             canScrollOlder = list.canScrollBackward,
             moreToLoad = hasMoreToLoad(root),
+            listBounds = list.bounds(),
         )
     }
 
@@ -248,6 +306,7 @@ object Matcher {
      * (or its parent's) content description.
      */
     fun reactionFor(mediaNode: UiNode): Reaction {
+        if (ComposeChat.isCard(mediaNode)) return ComposeChat.reaction(mediaNode)
         val row = ancestor(mediaNode, IgIds.MESSAGE_ROW, maxClimb = 6) ?: mediaNode
         if (!has(row, IgIds.REACTIONS_PILL)) return Reaction.None
         val emojiImage = first(row, IgIds.REACTION_EMOJI) ?: return Reaction.None
@@ -266,13 +325,19 @@ object Matcher {
      * Navigator tells those apart by row.
      */
     fun signatureFor(mediaNode: UiNode, type: MediaType): String {
+        if (ComposeChat.isCard(mediaNode)) return ComposeChat.signature(mediaNode, type)
         val author = textOf(mediaNode, if (type == MediaType.REEL) IgIds.REEL_AUTHOR else IgIds.POST_AUTHOR).orEmpty()
         val caption = if (type == MediaType.POST) textOf(mediaNode, IgIds.POST_CAPTION)?.take(24).orEmpty() else ""
         return "$type|$author|$caption"
     }
 
     /** Which signal classified [node] as [type] (diagnostics only). Mirrors [findMediaNodes]. */
-    fun signalFor(node: UiNode, type: MediaType): String = when (type) {
+    fun signalFor(node: UiNode, type: MediaType): String = when {
+        ComposeChat.isCard(node) -> "compose card + side buttons, " + if (type == MediaType.REEL) "video fills the card" else "picture inside the card"
+        else -> classicSignal(node, type)
+    }
+
+    private fun classicSignal(node: UiNode, type: MediaType): String = when (type) {
         MediaType.REEL -> "${IgIds.CARD_PORTRAIT.primary}/${IgIds.CARD_GENERIC.primary} + ${IgIds.REEL_ITEM.primary}"
         MediaType.POST -> {
             val media = if (has(node, IgIds.MEDIA_CONTAINER)) IgIds.MEDIA_CONTAINER else IgIds.MEDIA_IMAGE
@@ -286,6 +351,7 @@ object Matcher {
      * opens the viewer; ACTION_CLICK on the card's clickable ancestor does not.
      */
     fun tapTargetBounds(mediaNode: UiNode): Bounds {
+        if (ComposeChat.isCard(mediaNode)) return ComposeChat.read(mediaNode).media
         val inner = first(mediaNode, IgIds.MEDIA_CONTAINER)
             ?: first(mediaNode, IgIds.MEDIA_IMAGE)
             ?: first(mediaNode, IgIds.REEL_ITEM)
@@ -293,7 +359,8 @@ object Matcher {
     }
 
     /** Bounds of the creator label drawn over the top of a reel card, if any. */
-    fun cardLabelBounds(mediaNode: UiNode): Bounds? = first(mediaNode, IgIds.REEL_LABEL)?.bounds()
+    fun cardLabelBounds(mediaNode: UiNode): Bounds? =
+        if (ComposeChat.isCard(mediaNode)) ComposeChat.read(mediaNode).label else first(mediaNode, IgIds.REEL_LABEL)?.bounds()
 
     // ---------------------------------------------------------------------------------
     // Helpers
@@ -327,8 +394,10 @@ object Matcher {
     }
 
     /** A description "looks like" an emoji if it contains a symbol codepoint (arrows and up). */
-    private fun looksLikeEmoji(text: String): Boolean = text.codePoints().anyMatch { it >= 0x2190 }
+    internal fun looksLikeEmoji(text: String): Boolean = text.codePoints().anyMatch { it >= 0x2190 }
 
+    private const val MAX_ROW_NODES = 40
+    private const val MAX_ROW_DEPTH = 8
     private const val MAX_HEADER_NODES = 40
     private const val MAX_HEADER_DEPTH = 8
 }

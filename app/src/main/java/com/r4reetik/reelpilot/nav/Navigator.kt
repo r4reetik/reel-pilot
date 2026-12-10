@@ -5,8 +5,10 @@ import com.r4reetik.reelpilot.core.Logger
 import com.r4reetik.reelpilot.core.UiNode
 import com.r4reetik.reelpilot.instagram.AnchorMath
 import com.r4reetik.reelpilot.instagram.DmScreen
+import com.r4reetik.reelpilot.instagram.ListShift
 import com.r4reetik.reelpilot.instagram.Matcher
 import com.r4reetik.reelpilot.instagram.Reaction
+import com.r4reetik.reelpilot.instagram.RowSignature
 import com.r4reetik.reelpilot.instagram.ThreadItem
 import com.r4reetik.reelpilot.instagram.ThreadSnapshot
 import kotlin.math.abs
@@ -28,8 +30,12 @@ import kotlin.math.sign
  *
  * Positions are tracked by the message list's ROW index ([ThreadItem.row]; newest = 0) plus
  * an identity key. Rows are what tell two reels from the same creator apart — their cards
- * are otherwise identical. If Instagram ever stops reporting rows, matching falls back to
- * keys alone.
+ * are otherwise identical. Where Instagram reports no rows (its Compose chat), an item is
+ * tracked by its key and where it is on screen, and the Navigator measures how far each of
+ * its own scrolls moved the list ([ListShift]) to keep that position current.
+ *
+ * It never taps outside the chat's visible message area: a tap there could land on the
+ * header's call buttons or in the composer.
  *
  * Every wait is paced by the screen, not a fixed delay: after closing the viewer we proceed
  * as soon as the chat is back; after a scroll, as soon as the list stops moving; after the
@@ -49,8 +55,31 @@ class Navigator(
     private val worker: Worker,
 ) {
 
-    /** An item's identity: its key, and its list row with the row count it was read at. */
-    private data class Cursor(val key: String, val row: Int?, val rowCount: Int?)
+    /**
+     * An item's identity: its key, its list row with the row count it was read at, and where
+     * its card was on screen ([at]) — what tells items apart in a list without rows. An edge
+     * cut off by the list ([topCut], [bottomCut]) only bounds where the card's real edge is.
+     * After moves that couldn't be measured exactly, the card is likely at [at] but may be
+     * anywhere from [lo] to [hi] px off it, give or take [slack].
+     */
+    private data class Cursor(
+        val key: String,
+        val row: Int?,
+        val rowCount: Int?,
+        val at: Bounds? = null,
+        val topCut: Boolean = false,
+        val bottomCut: Boolean = false,
+        val slack: Int = POSITION_TOLERANCE_PX,
+        val lo: Int = 0,
+        val hi: Int = 0,
+    )
+
+    /**
+     * One of our own scrolls of a list without rows, to follow at the next look
+     * ([followOwnScroll]): the rows on screen before it, which way the content went, and for
+     * a page scroll how far a page can go (null: it was showing a card).
+     */
+    private class OwnScroll(val rows: List<RowSignature>?, val contentDown: Boolean, val page: IntRange?, val listHeight: Int)
 
     /** What lies beyond the opened item, for dimming the pill's chevrons. */
     private data class Ends(val newer: Boolean, val older: Boolean)
@@ -108,6 +137,22 @@ class Navigator(
 
     /** Looks at the chat this cycle (for the debug trace). */
     private var looks = 0
+
+    /** Our last scroll of a list without row numbers, not yet followed. */
+    private var ownScroll: OwnScroll? = null
+
+    /**
+     * How far a page scroll of a list without rows goes, once measured, and the list height
+     * it was measured at. A page is the list's height less its padding (it runs on under the
+     * header and the composer), which can't be read — but a page that overlaps shows it.
+     */
+    private var pageSize: Pair<Int, Int>? = null
+
+    /** The item a show-on-screen was last asked for, and where it was: to notice it didn't move. */
+    private var lastShown: Pair<String, Bounds>? = null
+
+    /** Taps this cycle that opened something other than the viewer ([misfire]). */
+    private var misfires = 0
 
     /**
      * Page older by jumping the list to a row ([pageOlder]) rather than by an animated
@@ -217,6 +262,9 @@ class Navigator(
         viewTries = 0
         looks = 0
         jumpedFrom = null
+        ownScroll = null
+        lastShown = null
+        misfires = 0
         offset = delta
         walked = 0
         walk = null
@@ -257,12 +305,20 @@ class Navigator(
                 return@runSafely
             }
             checkJumpLanding(snap)
+            followOwnScroll(root, snap)
             if (walk == null) unreactedOnly = settings.unreactedOnly
             if (unreactedOnly && isGroupChat(root)) unreactedOnly = false
             trace(
                 "look ${++looks}: ${snap.items.size} items, rows ${snap.visibleRows}" +
                     if (unreactedOnly) ", unreacted only" else "",
             )
+            // Without rows, where each item and the walk are: what position matching works from.
+            if (!snap.hasRows) {
+                traceLazily {
+                    "  at " + snap.items.joinToString { "${it.key}@${it.match.bounds.top}-${it.match.bounds.bottom}" } +
+                        ", walk " + walk?.at?.let { "${it.top}-${it.bottom} ±${walk?.slack} ${walk?.lo}..${walk?.hi}" }
+                }
+            }
 
             val start = walk ?: startingPoint(snap, viewerAuthor)
             if (start == null) {
@@ -310,13 +366,15 @@ class Navigator(
                 // (Scrolling at the very bottom of a chat only nudges Instagram's vanish-mode
                 // hint into view, and a tap during that nudge can miss.)
                 dir == NEWER && snap.newestOnScreen -> atEdge(dir, loadWaits, snap, gaveUp = false)
+                // Without rows, the list not offering a scroll is the same news.
+                dir == NEWER && !snap.hasRows && !snap.canScrollNewer -> atEdge(dir, loadWaits, snap, gaveUp = false)
                 dir == OLDER && pageOlder(root, snap) -> {
                     pages++
                     awaitScrollSettled(SHOW_FIRST_CHECK_MS) { resolve() }
                 }
-                scroll(root, dir) -> {
+                scroll(root, dir, snap) -> {
                     pages++
-                    awaitScrollSettled { resolve() }
+                    awaitScrollSettled(steadyMs = steadyFor(snap)) { resolve() }
                 }
                 else -> atEdge(dir, loadWaits, snap, gaveUp = false)
             }
@@ -329,7 +387,7 @@ class Navigator(
      * service restarted while it played) — the open reel if we know it, else the play anchor.
      */
     private fun startingPoint(snap: ThreadSnapshot, viewerAuthor: String?): Cursor? {
-        cursor?.let { return sync(rebase(it, snap), viewerAuthor, snap) }
+        cursor?.let { return sync(relocate(rebase(it, snap), snap), viewerAuthor, snap) }
         val watching = viewerAuthor?.let { a -> snap.items.lastOrNull { Matcher.authorOfSignature(it.key) == a } }
         if (watching != null) return watching.toCursor(snap)
         // The play button: the bottom-most fully visible item we'd step to. If none on screen
@@ -339,6 +397,7 @@ class Navigator(
         eligible.getOrNull(anchorIndex(snap, eligible))?.let { return it.toCursor(snap) }
         val top = snap.items.firstOrNull()?.toCursor(snap)
             ?: snap.visibleRows?.let { Cursor(key = NO_ITEM, row = it.last, rowCount = snap.rowCount) }
+            ?: Cursor(key = NO_ITEM, row = null, rowCount = snap.rowCount).takeIf { !snap.hasRows && snap.canScrollOlder }
             ?: return null
         offset = OLDER
         return top
@@ -356,7 +415,18 @@ class Navigator(
         val shift = count - c.rowCount
         val candidates = if (shift != 0) listOf(c.row + shift, c.row) else listOf(c.row)
         val row = candidates.firstOrNull { r -> snap.items.any { it.row == r && it.key == c.key } } ?: (c.row + shift)
-        return Cursor(c.key, row, count)
+        return c.copy(row = row, rowCount = count)
+    }
+
+    /**
+     * In a list without rows, find the item we opened again after the viewer closed. Instagram
+     * restores the chat's scroll, but a message that arrived meanwhile moves everything: if
+     * nothing is where the cursor was, a single item with its key on screen is still it.
+     */
+    private fun relocate(c: Cursor, snap: ThreadSnapshot): Cursor {
+        if (snap.hasRows || c.at == null || itemAt(c, snap) != null) return c
+        val sameKey = snap.items.filter { sameItem(it.key, c.key) }
+        return sameKey.singleOrNull()?.toCursor(snap) ?: c
     }
 
     /**
@@ -379,8 +449,7 @@ class Navigator(
     /**
      * On-screen items beyond [from] in direction [dir] that we may step to, nearest first.
      * With rows this is exact even when [from] has scrolled off screen behind us (a page
-     * scroll never skips a row). Without rows: by key, and if the key isn't visible,
-     * everything on screen.
+     * scroll never skips a row). Without rows: by key and position ([itemAt]).
      */
     private fun itemsAhead(from: Cursor, dir: Int, snap: ThreadSnapshot): List<ThreadItem> {
         val items = snap.items // top → bottom = older → newer
@@ -392,9 +461,14 @@ class Navigator(
                 items.filter { it.row!! > fromRow }.sortedBy { it.row }
             }
         } else {
-            val i = items.indexOfFirst { it.key == from.key }
+            val at = itemAt(from, snap)
+            val i = if (at == null) -1 else items.indexOfFirst { it === at }
+            // Off screen: everything on screen the right side of where it is (all of it if unknown).
+            val beyond = from.at?.let { at ->
+                items.filter { if (dir == NEWER) it.match.bounds.centerY > at.centerY else it.match.bounds.centerY < at.centerY }
+            } ?: items
             when {
-                i < 0 -> if (dir == NEWER) items else items.reversed()
+                i < 0 -> if (dir == NEWER) beyond else beyond.reversed()
                 dir == NEWER -> items.subList(i + 1, items.size)
                 else -> items.subList(0, i).reversed()
             }
@@ -407,11 +481,11 @@ class Navigator(
      * "Unreacted only" — not one that has a reaction (reading it if not yet known).
      */
     private fun eligible(item: ThreadItem): Boolean =
-        idOf(item.key, item.row) !in unopenable && (!unreactedOnly || reactionOf(item) == Reaction.None)
+        unopenableId(item.key, item.row) !in unopenable && (!unreactedOnly || reactionOf(item) == Reaction.None)
 
     /** [item]'s reaction, read once per cycle (the walk sees the same item in several looks). */
     private fun reactionOf(item: ThreadItem): Reaction {
-        val reaction = reactionsSeen.getOrPut(idOf(item.key, item.row)) { item.reaction() }
+        val reaction = reactionsSeen.getOrPut(idOf(item)) { item.reaction() }
         item.knownReaction = reaction
         return reaction
     }
@@ -429,13 +503,133 @@ class Navigator(
         return true
     }
 
-    /** The on-screen item [c] refers to, if visible. */
-    private fun itemAt(c: Cursor, snap: ThreadSnapshot): ThreadItem? =
-        if (snap.hasRows && c.row != null) {
-            snap.items.firstOrNull { it.row == c.row }
-        } else {
-            snap.items.firstOrNull { it.key == c.key }
+    /**
+     * The on-screen item [c] refers to, if visible: by row; in a list without rows, the item
+     * with its key whose card is where the cursor's was.
+     */
+    private fun itemAt(c: Cursor, snap: ThreadSnapshot): ThreadItem? {
+        if (snap.hasRows && c.row != null) return snap.items.firstOrNull { it.row == c.row }
+        if (snap.hasRows || c.at == null) return snap.items.firstOrNull { it.key == c.key }
+        return snap.items
+            .filter { sameItem(it.key, c.key) }
+            .mapNotNull { item -> positionError(item.toCursor(snap), c, snap.listBounds.height)?.let { item to it } }
+            .minByOrNull { it.second }
+            ?.first
+    }
+
+    /**
+     * How far a reading of a card ([item]) is from where cursor [c] expects it, or null if it
+     * can't be the same card. Each reading bounds how far the card really is from the
+     * cursor's position: exactly where both saw an edge whole, on one side where the list cut
+     * one off; the card can be no taller than the list; and the cursor's own range, give or
+     * take its slack. Better matches have an offset they all allow inside the range itself,
+     * then nearer the likeliest one. (A card cut off at the top before a page scroll can
+     * show again cut off at the bottom.)
+     */
+    private fun positionError(item: Cursor, c: Cursor, maxHeight: Int): Long? {
+        val a = item.at ?: return null
+        val b = c.at ?: return null
+        var from = c.lo - c.slack
+        var to = c.hi + c.slack
+        fun atLeast(v: Int) { from = maxOf(from, v) }
+        fun atMost(v: Int) { to = minOf(to, v) }
+        val top = a.top - b.top
+        val bottom = a.bottom - b.bottom
+        when {
+            !c.topCut && !item.topCut -> { atLeast(top - EDGE_NOISE_PX); atMost(top + EDGE_NOISE_PX) }
+            !c.topCut -> atMost(top) // the item's real top is above what it shows
+            !item.topCut -> atLeast(top) // the cursor's was
         }
+        when {
+            !c.bottomCut && !item.bottomCut -> { atLeast(bottom - EDGE_NOISE_PX); atMost(bottom + EDGE_NOISE_PX) }
+            !c.bottomCut -> atLeast(bottom)
+            !item.bottomCut -> atMost(bottom)
+        }
+        atLeast(a.bottom - b.top - maxHeight)
+        atMost(maxHeight + a.top - b.bottom)
+        if (from > to) return null
+        fun distance(lo: Int, hi: Int): Int = when {
+            from > hi -> from - hi
+            to < lo -> lo - to
+            else -> 0
+        }
+        return distance(c.lo, c.hi).toLong() * 1_000_000 + distance(0, 0)
+    }
+
+    /**
+     * Same item, as far as keys can tell: the same type, and author and caption equal where
+     * both readings could see them (a card partly scrolled out of view loses one or both).
+     */
+    private fun sameItem(a: String, b: String): Boolean {
+        if (a == b) return true
+        val x = a.split('|')
+        val y = b.split('|')
+        if (x.size != y.size || x[0] != y[0]) return false
+        return (1 until x.size).all { i -> x[i].isEmpty() || y[i].isEmpty() || x[i] == y[i] }
+    }
+
+    /**
+     * After one of our own scrolls in a list without rows: move the walk's remembered
+     * position by how far the list moved. Measured from the rows on screen before and after,
+     * where they overlap. Otherwise: a page that could scroll on moved a page (between the
+     * visible area's height and the list's, until one is measured); one that reached the end
+     * moved up to that; showing a card moved it up to a screen.
+     */
+    private fun followOwnScroll(root: UiNode, snap: ThreadSnapshot) {
+        val own = ownScroll ?: return
+        ownScroll = null
+        val after = Matcher.rowSignatures(root)
+        val measured = if (own.rows != null && after != null) ListShift.estimate(own.rows, after) else null
+        val sign = if (own.contentDown) 1 else -1
+        val page = own.page
+        val scrollsOn = if (own.contentDown) snap.canScrollOlder else snap.canScrollNewer
+        val fullPage = page != null && scrollsOn
+        val plausible = measured != null && measured * sign >= 0 &&
+            abs(measured) <= (page?.last ?: own.listHeight) + PREDICTED_SLACK_PX &&
+            (!fullPage || abs(measured) >= page!!.first - PREDICTED_SLACK_PX)
+        if (plausible && fullPage) pageSize = abs(measured!!) to own.listHeight
+        // Unmeasured, the move was still at least what the rows on screen allow.
+        val least = if (own.rows != null && after != null) ListShift.leastMove(own.rows, after, snap.listBounds, own.contentDown) else 0
+        val most = page?.last ?: own.listHeight
+        // The likely move, the slack it adds, and how much further (signed) the real one may
+        // be off it: on to the longest page; back toward the least for a page that hit the
+        // end; on to a screen for a card shown (where the smallest move is the likeliest).
+        val (shift, slack, range) = when {
+            plausible -> Triple(measured, MEASURED_SLACK_PX, 0)
+            fullPage -> Triple(sign * page!!.first, PREDICTED_SLACK_PX, sign * (page.last - page.first))
+            page != null -> Triple(sign * most, PREDICTED_SLACK_PX, -sign * (most - least).coerceAtLeast(0))
+            else -> Triple(sign * least, MEASURED_SLACK_PX, sign * (most - least).coerceAtLeast(0))
+        }
+        trace("list moved ${measured ?: "?"} → following $shift${if (range != 0) " (or up to $range more)" else ""}")
+        fun move(c: Cursor?): Cursor? {
+            val at = c?.at ?: return c
+            return c.copy(
+                at = Bounds(at.left, at.top + shift, at.right, at.bottom + shift),
+                slack = minOf(c.slack + slack, MAX_SLACK_PX),
+                lo = c.lo + minOf(0, range),
+                hi = c.hi + maxOf(0, range),
+            )
+        }
+        walk = move(walk)
+        walkStart = move(walkStart)
+        cursor = move(cursor)
+    }
+
+    /**
+     * About to scroll a list without rows by a [page] or (not) just to show a card: note the
+     * rows on screen, to measure the move after.
+     */
+    private fun beforeOwnScroll(root: UiNode, snap: ThreadSnapshot, contentDown: Boolean, page: Boolean) {
+        if (snap.hasRows) return
+        val listHeight = snap.listBounds.height
+        val pages = if (!page) {
+            null
+        } else {
+            pageSize?.takeIf { it.second == listHeight }?.first?.let { it..it }
+                ?: minOf(snap.viewport.height, listHeight)..listHeight
+        }
+        ownScroll = OwnScroll(Matcher.rowSignatures(root), contentDown, pages, listHeight)
+    }
 
     /** Open the walk's item — scrolling it into comfortable view first if needed. */
     private fun openWalkItem(root: UiNode, snap: ThreadSnapshot) {
@@ -457,10 +651,23 @@ class Navigator(
         }
         viewTries++
         // Partly on screen: ask Instagram's list to show the card — it scrolls just enough,
-        // instantly, instead of a whole animated page that overshoots.
-        if (target != null && showOnScreen(target)) {
-            awaitScrollSettled(SHOW_FIRST_CHECK_MS) { resolve() }
-            return
+        // instantly, instead of a whole animated page that overshoots. If the last such
+        // request didn't move it (a list that thinks the card is already showing, e.g. one
+        // running on under the header), tap what's visible rather than ask again.
+        if (target != null) {
+            val shown = idOf(target) to target.match.bounds
+            if (lastShown == shown) {
+                trace("show on screen didn't move [${target.key}] — tapping what's visible")
+                open(target, snap)
+                return
+            }
+            beforeOwnScroll(root, snap, contentDown = target.match.bounds.centerY < snap.viewport.centerY, page = false)
+            if (showOnScreen(target)) {
+                lastShown = shown
+                awaitScrollSettled(SHOW_FIRST_CHECK_MS, steadyFor(snap)) { resolve() }
+                return
+            }
+            ownScroll = null
         }
         // Off screen with a known row: jump straight back to it (instant) — e.g. re-opening
         // the reel we came from after a long search found nothing.
@@ -476,14 +683,22 @@ class Navigator(
             directionToward(walk, snap)
         }
         when {
-            dir != 0 && scroll(root, dir) -> awaitScrollSettled { resolve() }
+            dir != 0 && scroll(root, dir, snap) -> awaitScrollSettled(steadyMs = steadyFor(snap)) { resolve() }
             target != null -> open(target, snap) // can't scroll any closer — tap what's visible
             else -> finish(success = false)
         }
     }
 
-    /** Which way to scroll to reach an off-screen [c]: 0 if unknown (no rows). */
+    /** Which way to scroll to reach an off-screen [c]: by row, or by where it is; 0 if unknown. */
     private fun directionToward(c: Cursor?, snap: ThreadSnapshot): Int {
+        val at = c?.at
+        if (c?.row == null && at != null) {
+            return when {
+                at.bottom <= snap.viewport.top -> OLDER
+                at.top >= snap.viewport.bottom -> NEWER
+                else -> 0
+            }
+        }
         val row = c?.row ?: return 0
         val rows = snap.visibleRows ?: return 0
         return when {
@@ -524,6 +739,15 @@ class Navigator(
 
     private fun open(item: ThreadItem, snap: ThreadSnapshot, attempt: Int = 0) {
         val target = item.toCursor(snap)
+        // Only ever tap inside the chat's visible message area: outside it are the header
+        // (with its call buttons) and the composer.
+        val area = tapArea(item, snap.viewport)
+        if (area == null || area.height < MIN_TAP_SLIVER_PX) {
+            trace("[${target.key}#${target.row}] has nothing visible to tap — not tapping")
+            controls.note("nothing visible to tap")
+            finish(success = false)
+            return
+        }
         val ends = Ends(
             newer = itemsAhead(target, NEWER, snap).isNotEmpty() || (snap.canScrollNewer && !snap.newestOnScreen),
             older = itemsAhead(target, OLDER, snap).isNotEmpty() || snap.canScrollOlder || snap.moreToLoad,
@@ -533,7 +757,6 @@ class Navigator(
         openConfirmed = false
         openReaction = item.knownReaction // already read when "Unreacted only" chose it
         if (openReaction == null) readReactionInBackground(item, seq)
-        val area = tapArea(item, snap.viewport) ?: Matcher.tapTargetBounds(item.match.node)
         tap(area) {
             trace("tapped [${target.key}#${target.row}] (attempt $attempt)")
             awaitOpen(target, ends, attempt)
@@ -625,12 +848,13 @@ class Navigator(
     private fun misfire(target: Cursor) {
         trace("[${target.key}#${target.row}] didn't open a reel/post — going back and skipping it")
         controls.note("skipped an item that didn't open a reel/post")
-        unopenable += idOf(target.key, target.row)
+        unopenable += unopenableId(target.key, target.row)
+        misfires++
         device.back()
         awaitThread {
             opening = false
             val dir = offset.sign
-            if (dir == 0 || walked == 0) {
+            if (dir == 0 || walked == 0 || misfires >= MAX_MISFIRES) {
                 finish(success = false) // the play button / a re-open: nothing to step on to
             } else {
                 walked -= dir // that item doesn't count as a step
@@ -672,26 +896,40 @@ class Navigator(
     }
 
     /**
-     * After a scroll, wait until the list stops moving (two identical reads in a row), so we
-     * never measure or tap a card mid-animation. Capped at [SCROLL_SETTLE_MAX_MS].
+     * After a scroll, wait until the list stops moving — two identical reads in a row, held
+     * for [steadyMs] — so we never measure or tap a card mid-animation (a tap on a moving
+     * list only stops it). Capped at [SCROLL_SETTLE_MAX_MS] plus [steadyMs].
      */
-    private fun awaitScrollSettled(firstCheckMs: Long = SCROLL_FIRST_CHECK_MS, then: () -> Unit) {
+    private fun awaitScrollSettled(firstCheckMs: Long = SCROLL_FIRST_CHECK_MS, steadyMs: Long = 0L, then: () -> Unit) {
         val started = scheduler.now()
         var last: String? = null
+        var steadySince = started
         lateinit var check: () -> Unit
         check = {
             runSafely {
                 val now = Matcher.listFingerprint(device.root())
-                if ((now != null && now == last) || scheduler.now() - started >= SCROLL_SETTLE_MAX_MS) {
+                val t = scheduler.now()
+                val same = now != null && now == last
+                if (!same) {
+                    last = now
+                    steadySince = t
+                }
+                if ((same && t - steadySince >= steadyMs) || t - started >= SCROLL_SETTLE_MAX_MS + steadyMs) {
                     then()
                 } else {
-                    last = now
                     scheduler.post(POLL_MS, check)
                 }
             }
         }
         scheduler.post(firstCheckMs, check)
     }
+
+    /**
+     * How long a list must hold still to count as settled. Compose (the lists without rows)
+     * eases out of a scroll on a spring whose last moments move less than a pixel per read:
+     * two equal reads come too soon there, and a tap then only stops the list.
+     */
+    private fun steadyFor(snap: ThreadSnapshot): Long = if (snap.hasRows) 0L else COMPOSE_STEADY_MS
 
     // -------------------------------------------------------------------------------------
     // Input
@@ -736,14 +974,18 @@ class Navigator(
 
     /**
      * One page of scrolling via the message list's scroll action. False at the edge.
+     * In a list without rows, notes the rows first so the move can be measured.
      *
      * Deliberately NO gesture-swipe fallback: a swipe at the bottom of an Instagram chat
      * turns on vanish mode ("disappearing messages"), and at the top pull-to-refresh. The
      * scroll action is precise and returns false at the edge, so it can't overscroll.
      */
-    private fun scroll(root: UiNode, dir: Int): Boolean {
+    private fun scroll(root: UiNode, dir: Int, snap: ThreadSnapshot): Boolean {
         val list = Matcher.findThreadScrollable(root) ?: return false
-        return if (dir == NEWER) list.scrollForward() else list.scrollBackward()
+        beforeOwnScroll(root, snap, contentDown = dir == OLDER, page = true)
+        val scrolled = if (dir == NEWER) list.scrollForward() else list.scrollBackward()
+        if (!scrolled) ownScroll = null
+        return scrolled
     }
 
     /**
@@ -797,13 +1039,29 @@ class Navigator(
     // Helpers
     // -------------------------------------------------------------------------------------
 
-    private fun idOf(key: String, row: Int?) = "$key#$row"
+    /** Identity of an on-screen item for this cycle's caches: by row, or by position without rows. */
+    private fun idOf(item: ThreadItem) =
+        if (item.row != null) "${item.key}#${item.row}" else "${item.key}@${item.match.bounds.top}"
+
+    /**
+     * Identity of an item whose tap opened something else ([unopenable]): by row, or by key
+     * alone without rows — a position would change with the next scroll.
+     */
+    private fun unopenableId(key: String, row: Int?) = if (row != null) "$key#$row" else key
 
     /** Index in [items] (a subset of [snap]'s, top → bottom) of the bottom-most fully visible one. */
     private fun anchorIndex(snap: ThreadSnapshot, items: List<ThreadItem>): Int =
         AnchorMath.chooseAnchorIndex(items.map { it.match.bounds }, snap.viewport, AnchorMath.FULLY_VISIBLE)
 
-    private fun ThreadItem.toCursor(snap: ThreadSnapshot) = Cursor(key, row, snap.rowCount)
+    private fun ThreadItem.toCursor(snap: ThreadSnapshot): Cursor {
+        val b = match.bounds
+        val list = snap.listBounds
+        return Cursor(
+            key, row, snap.rowCount, b,
+            topCut = b.top <= list.top + EDGE_PX,
+            bottomCut = b.bottom >= list.bottom - EDGE_PX,
+        )
+    }
 
     /** Enough of [item]'s tap area is on screen to land a reliable tap on it. */
     private fun comfortablyVisible(item: ThreadItem, viewport: Bounds): Boolean =
@@ -817,6 +1075,11 @@ class Navigator(
 
     private fun trace(msg: String) {
         Logger.d { "+${scheduler.now() - cycleStart}ms $msg" }
+    }
+
+    /** A trace line that costs nothing to build in release builds (debug logging is compiled out). */
+    private inline fun traceLazily(msg: () -> String) {
+        Logger.d { "+${scheduler.now() - cycleStart}ms ${msg()}" }
     }
 
     private inline fun runSafely(block: () -> Unit) {
@@ -856,6 +1119,9 @@ class Navigator(
         /** Upper bound on waiting for a scroll to settle. */
         const val SCROLL_SETTLE_MAX_MS = 700L
 
+        /** How long a list without rows must hold still after a scroll ([steadyFor]). */
+        const val COMPOSE_STEADY_MS = 160L
+
         /**
          * Still in the chat this long after the open tap → it missed; tap once more. Generous:
          * Instagram stays on the chat while it loads a post (~0.8 s measured, more on a slow
@@ -868,8 +1134,41 @@ class Navigator(
 
         const val MAX_OPEN_ATTEMPTS = 2
 
+        /** Taps that open something else before a step gives up (each is backed out of). */
+        const val MAX_MISFIRES = 3
+
+        /**
+         * How far a card may be from where the cursor saw it and still be the same item, in a
+         * list without rows (after Back, Instagram restores the chat's scroll to the pixel).
+         */
+        const val POSITION_TOLERANCE_PX = 24
+
+        /** Added to that slack by a measured move ([ListShift] lines rows up within 2 px). */
+        const val MEASURED_SLACK_PX = 4
+
+        /**
+         * Added by a page scroll assumed, not measured, beyond the range a page can have (on
+         * Instagram 458 on the emulator the visible area was 2295 px, the list 2662, a page 2313).
+         */
+        const val PREDICTED_SLACK_PX = 150
+
+        /**
+         * Slack never grows past this: under half a reel card, so two cards by the same
+         * creator one after another (a card's height apart, or more) can't be mistaken.
+         */
+        const val MAX_SLACK_PX = 450
+
+        /** A card edge this close to the list's edge is taken as cut off by it. */
+        const val EDGE_PX = 2
+
+        /** Two readings of a whole card edge agree within this. */
+        const val EDGE_NOISE_PX = 4
+
         /** Min height of a card's on-screen tap area to tap it rather than scroll it into view. */
         const val MIN_TAP_VISIBLE_PX = 160
+
+        /** Less of a card than this inside the chat's visible area isn't tapped at all. */
+        const val MIN_TAP_SLIVER_PX = 32
 
         /** Keep injected taps this far from the controls' edges. */
         const val TAP_CLEARANCE_PX = 16

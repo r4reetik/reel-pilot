@@ -14,6 +14,8 @@ import org.junit.Test
  * `src/test/resources/fixtures/`, see docs/INSTAGRAM_UI.md).
  *
  *  - `ig458_*` — Instagram 458 (Compose chat header, posts open in the clips viewer).
+ *  - `ig458_compose_*` — the same build on an account in Instagram's test of a rebuilt chat,
+ *    whose whole message list is drawn with Compose: no ids, no row numbers.
  *  - `legacy_*` — an older build (View-based header with `header_title`), kept so the
  *    fallbacks stay covered.
  *
@@ -29,6 +31,12 @@ class MatcherFixtureTest {
     @Test
     fun `classifies every captured screen`() {
         val expected = mapOf(
+            "ig458_compose_group" to DmScreen.THREAD,
+            "ig458_compose_group_scrolled" to DmScreen.THREAD,
+            "ig458_compose_thread" to DmScreen.THREAD,
+            "ig458_compose_thread_replies" to DmScreen.THREAD,
+            "ig458_compose_thread_scrolled" to DmScreen.THREAD,
+            "ig458_compose_viewer_reel" to DmScreen.VIEWER,
             "ig458_feed" to DmScreen.NONE,
             "ig458_inbox" to DmScreen.NONE,
             "ig458_reels_tab" to DmScreen.NONE, // the feed's reel viewer is not a DM viewer
@@ -226,6 +234,116 @@ class MatcherFixtureTest {
         assertTrue(Matcher.signalFor(reel.node, MediaType.REEL).contains("reel_share_item_view"))
         val post = Matcher.findMediaNodes(load("ig458_thread_group_post"), detectPosts = true)[0]
         assertTrue(Matcher.signalFor(post.node, MediaType.POST).contains("media_container"))
+    }
+
+    // ---- The Compose chat (no ids inside the message list) ---------------------------------
+
+    @Test
+    fun `Compose chat - finds the list, the viewport and the received reel`() {
+        val root = load("ig458_compose_thread")
+        assertTrue(Matcher.isInDmThread(root))
+        val list = Matcher.findThreadScrollable(root)!!
+        assertEquals(65, list.rowCount)
+        // Like the classic list it runs under the header and the composer; taps stay between.
+        assertEquals(Bounds(0, 454, 1440, 2877), Matcher.threadContentViewport(root))
+        assertEquals("[redacted]", Matcher.threadTitle(root))
+        assertFalse(Matcher.looksLikeGroupThread(root))
+
+        val snap = Matcher.threadSnapshot(root, detectPosts = true)!!
+        // The reel at the top, on the right, is mine.
+        assertEquals(listOf("REEL|creator1|"), snap.items.map { it.key })
+        assertEquals(listOf(Bounds(168, 1887, 678, 2805)), snap.items.map { it.match.bounds })
+        assertEquals(listOf<Int?>(null), snap.items.map { it.row })
+        assertEquals(65, snap.rowCount)
+        assertNull(snap.visibleRows)
+        assertFalse(snap.hasRows)
+        assertFalse(snap.canScrollNewer) // at the newest message
+        assertTrue(snap.canScrollOlder)
+        assertFalse(snap.moreToLoad)
+    }
+
+    @Test
+    fun `Compose chat - taps land on the video, below the creator band`() {
+        val reel = Matcher.findMediaNodes(load("ig458_compose_thread"), detectPosts = false).single()
+        assertEquals(MediaType.REEL, reel.type)
+        assertEquals(Bounds(168, 1887, 678, 2805), Matcher.tapTargetBounds(reel.node))
+        assertEquals(Bounds(168, 1887, 678, 2079), Matcher.cardLabelBounds(reel.node))
+        assertEquals(Reaction.None, Matcher.reactionFor(reel.node)) // an empty pill isn't a reaction
+        assertTrue(Matcher.signalFor(reel.node, MediaType.REEL).startsWith("compose card"))
+    }
+
+    @Test
+    fun `Compose chat - posts have their picture as the tap target and are found only when enabled`() {
+        val root = load("ig458_compose_thread_scrolled")
+        val posts = Matcher.findMediaNodes(root, detectPosts = true)
+        assertEquals(listOf(MediaType.POST, MediaType.POST), posts.map { it.type })
+        // The first is cut off under the header; the second is whole.
+        assertEquals("POST|creator2|caption2 lorem ipsum dol", Matcher.signatureFor(posts[1].node, MediaType.POST))
+        assertEquals(Bounds(168, 641, 888, 1541), Matcher.tapTargetBounds(posts[1].node))
+        assertNull(Matcher.cardLabelBounds(posts[1].node))
+        // My reel on the right is skipped, and without posts nothing is left.
+        assertTrue(Matcher.findMediaNodes(root, detectPosts = false).isEmpty())
+        val snap = Matcher.threadSnapshot(root, detectPosts = true)!!
+        assertTrue(snap.canScrollNewer)
+        assertTrue(snap.canScrollOlder)
+    }
+
+    @Test
+    fun `Compose chat - quoted replies are not shares, and reactions are read from the pill`() {
+        val root = load("ig458_compose_thread_replies")
+        val snap = Matcher.threadSnapshot(root, detectPosts = true)!!
+        assertEquals(listOf("REEL|creator1|"), snap.items.map { it.key })
+        assertEquals(listOf(Bounds(168, 328, 678, 1246)), snap.items.map { it.match.bounds })
+
+        // My own reel (bottom row) carries a 😂 — read it through the card in its row.
+        val list = Matcher.findThreadScrollable(root)!!
+        val mine = (0 until list.childCount).mapNotNull { list.child(it)?.let(ComposeChat::cardIn) }
+            .single { it.bounds().exactCenterX > root.bounds().exactCenterX }
+        assertEquals(Reaction.Emoji("😂"), Matcher.reactionFor(mine))
+    }
+
+    @Test
+    fun `Compose chat - tells a group by its reaction pills and seen avatars`() {
+        // Pills that show who reacted (an avatar beside the emoji), "seen by" stacked avatars.
+        val group = load("ig458_compose_group")
+        assertTrue(Matcher.looksLikeGroupThread(group))
+        // One-to-one pills hold only the emoji.
+        assertFalse(Matcher.looksLikeGroupThread(load("ig458_compose_thread")))
+        assertFalse(Matcher.looksLikeGroupThread(load("ig458_compose_thread_scrolled")))
+        assertFalse(Matcher.looksLikeGroupThread(load("ig458_compose_thread_replies")))
+
+        // Captured with uiautomator: no scroll state, but the shares read the same.
+        val snap = Matcher.threadSnapshot(group, detectPosts = true)!!
+        assertEquals(listOf("REEL|creator1|"), snap.items.map { it.key }) // creator2's is mine
+        assertEquals(Reaction.None, snap.items.single().reaction())
+        val reel = snap.items.single().match.node
+        assertEquals(Bounds(168, 1593, 678, 2511), Matcher.tapTargetBounds(reel))
+        assertEquals(Bounds(168, 1593, 678, 1785), Matcher.cardLabelBounds(reel))
+
+        // Mid-chat in the same group, captured by the service: only a reacted pill tells.
+        val scrolled = load("ig458_compose_group_scrolled")
+        assertTrue(Matcher.looksLikeGroupThread(scrolled))
+        val mid = Matcher.threadSnapshot(scrolled, detectPosts = true)!!
+        assertEquals(83, mid.rowCount)
+        assertTrue(mid.canScrollNewer && mid.canScrollOlder)
+        assertEquals(listOf(MediaType.REEL, MediaType.REEL), mid.items.map { it.match.type })
+        assertEquals(listOf(Reaction.Emoji("😂"), Reaction.None), mid.items.map { it.reaction() })
+    }
+
+    @Test
+    fun `Compose chat - the viewer is the same as in the classic chat`() {
+        assertEquals("creator1", Matcher.viewerAuthor(load("ig458_compose_viewer_reel")))
+        assertNull(Matcher.threadSnapshot(load("ig458_compose_viewer_reel"), detectPosts = true))
+    }
+
+    @Test
+    fun `Compose chat - row signatures leave out rows cut off by the list's edges`() {
+        val rows = Matcher.rowSignatures(load("ig458_compose_thread"))!!
+        // 7 rows, the first cut off at the top of the list.
+        assertEquals(6, rows.size)
+        assertEquals(Bounds(0, 788, 1440, 1107), rows.first().bounds)
+        assertEquals(rows, Matcher.rowSignatures(load("ig458_compose_thread")))
+        assertNull(Matcher.rowSignatures(load("ig458_feed")))
     }
 
     @Test

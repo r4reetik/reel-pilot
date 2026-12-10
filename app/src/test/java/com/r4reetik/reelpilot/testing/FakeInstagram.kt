@@ -22,6 +22,14 @@ import kotlin.math.roundToInt
  *    row comes into view.
  *
  * Messages are listed oldest first; list rows count from the newest (row 0), like Instagram.
+ *
+ * With [compose] on, the chat is shaped like the Compose chat Instagram is testing (the
+ * `ig458_compose_*` fixtures): no ids or row numbers inside the list, a list that runs on
+ * under the header, page scrolls of [composePage] (a little more than the visible area, as
+ * measured on the emulator; up to the list's height), no jumping to a row, show-on-screen
+ * relative to the list (not the visible area), and Forward/Riff buttons beside every card.
+ * Taps anywhere they must never land (header, composer, those buttons, a reaction pill) are
+ * recorded in [hazards].
  */
 class FakeInstagram(private val clock: VirtualScheduler) : Device {
 
@@ -31,6 +39,9 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
 
     sealed class Msg {
         abstract val height: Int
+
+        /** A stable number, so every text message reads differently (as real ones do). */
+        val serial: Int = nextSerial++
     }
 
     class Text(val fromMe: Boolean = false) : Msg() {
@@ -71,6 +82,20 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
 
     var title = "Pat"
     var group = false
+
+    /** Draw the chat like Instagram's Compose chat (see the class comment). */
+    var compose = false
+
+    /** How far a page scroll moves the Compose chat. */
+    var composePage = PAGE + 18
+
+    /** The classic list reports row numbers (older Instagram versions didn't). */
+    var reportsRows = true
+
+    private fun rowOf(row: Int): Int? = row.takeIf { reportsRows }
+
+    /** Taps that landed where they never should: "header", "composer", "side button", "reaction pill". */
+    val hazards = ArrayList<String>()
 
     /** Every loaded message, oldest first. */
     val messages = ArrayList<Msg>()
@@ -205,7 +230,18 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
             setS(s)
             return true
         }
-        if (y < LIST_TOP || y >= CONTENT_BOTTOM) return true // header / composer
+        if (y < LIST_TOP || y >= CONTENT_BOTTOM) {
+            hazards.add(if (y < LIST_TOP) "header" else "composer")
+            return true
+        }
+        if (compose) {
+            for ((msg, rect) in layout()) {
+                if (msg !is Share) continue
+                val card = cardRect(msg, rect)
+                if (sideButtons(msg, card).any { it.second.contains(x.toInt(), y.toInt()) }) return true.also { hazards.add("side button") }
+                if (pillRect(card).contains(x.toInt(), y.toInt())) return true.also { hazards.add("reaction pill") }
+            }
+        }
         val hit = layout().firstOrNull { (msg, rect) -> msg is Share && rect.cardContains(msg, x, y) } ?: return true
         val share = hit.first as Share
         if (missNextTaps > 0) {
@@ -292,8 +328,26 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
     private fun labelOf(share: Share, row: Bounds): Bounds? {
         if (share.type != MediaType.REEL) return null
         val card = cardRect(share, row)
+        if (compose) return Bounds(card.left, card.top, card.right, card.top + BAND_H)
         return Bounds(card.left + 36, card.top + 36, card.right - 36, card.top + 108)
     }
+
+    /** The Compose chat's Forward and Riff buttons, beside the card a third of the way down. */
+    private fun sideButtons(share: Share, card: Bounds): List<Pair<String, Bounds>> {
+        val left = if (share.fromMe) card.left - SIDE_W else card.right
+        val top = card.top + card.height * 36 / 100
+        return listOf(
+            "Forward message" to Bounds(left, top, left + SIDE_W, top + 114),
+            "Riff cutout icon" to Bounds(left, top + 114, left + SIDE_W, top + 258),
+        )
+    }
+
+    /** The Compose chat's reaction pill (or empty "react" button), over the card's lower-left corner. */
+    private fun pillRect(card: Bounds) = Bounds(card.left - 9, card.bottom - 42, card.left + 135, card.bottom + 102)
+
+    /** Clip to the Compose list; Compose leaves out nodes that are entirely outside it. */
+    private fun clipCompose(b: Bounds): Bounds? =
+        Bounds(b.left, maxOf(b.top, COMPOSE_LIST.top), b.right, minOf(b.bottom, COMPOSE_LIST.bottom)).takeUnless { it.isEmpty }
 
     private fun Bounds.cardContains(share: Share, x: Float, y: Float) = mediaRect(share, this).contains(x.toInt(), y.toInt())
 
@@ -306,12 +360,14 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
 
     private fun onListAction(action: NodeAction): Boolean {
         val s = currentS()
+        // Compose scrolls by the list's whole height, which runs on under the header and composer.
+        val page = if (compose) composePage else PAGE
         return when (action) {
-            NodeAction.ScrollForward -> if (s <= 0) false else true.also { pageScrolls++; animateTo(s - PAGE) }
-            NodeAction.ScrollBackward -> if (s >= maxS()) false else true.also { pageScrolls++; animateTo(s + PAGE) }
+            NodeAction.ScrollForward -> if (s <= 0) false else true.also { pageScrolls++; animateTo(s - page) }
+            NodeAction.ScrollBackward -> if (s >= maxS()) false else true.also { pageScrolls++; animateTo(s + page) }
             is NodeAction.ScrollToRow -> {
                 val index = messages.size - 1 - action.row
-                if (!supportsJump || index !in messages.indices) return false
+                if (compose || !reportsRows || !supportsJump || index !in messages.indices) return false
                 jumps++
                 val bottomAligned = offsetOf(index)
                 setS(
@@ -337,6 +393,18 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
         return true
     }
 
+    /** Compose brings a card fully inside the LIST's bounds — which run on under the header. */
+    private fun composeShowOnScreen(share: Share): Boolean {
+        showCalls++
+        val card = cardRect(share, layout().first { it.first === share }.second)
+        val s = currentS()
+        when {
+            card.top < COMPOSE_LIST.top -> setS(s + (COMPOSE_LIST.top - card.top))
+            card.bottom > COMPOSE_LIST.bottom -> setS(s - (card.bottom - COMPOSE_LIST.bottom))
+        }
+        return true
+    }
+
     private fun maybeLoadOlder(visible: Boolean) {
         if (!visible || loading || olderBatches.isEmpty()) return
         loading = true
@@ -354,15 +422,27 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
     // Trees
     // -------------------------------------------------------------------------------------
 
-    private fun threadTree(): TestNode {
-        val s = currentS()
-        val root = TestNode(className = "android.widget.FrameLayout", bounds = SCREEN)
-        val fragment = root.add(TestNode(viewId = ig("thread_fragment_container"), bounds = SCREEN))
+    private fun header(fragment: TestNode) {
         val header = fragment.add(TestNode(viewId = ig("direct_thread_header"), bounds = HEADER))
         val compose = header.add(TestNode(className = "androidx.compose.ui.platform.ComposeView", bounds = HEADER))
         compose.add(TestNode(className = "android.view.View", contentDescription = "Back", isClickable = true, bounds = Bounds(0, 250, 140, 390)))
         compose.add(TestNode(className = "android.widget.TextView", text = title, bounds = Bounds(300, 230, 900, 300)))
         compose.add(TestNode(className = "android.widget.TextView", text = "Active now", bounds = Bounds(300, 310, 700, 360)))
+    }
+
+    private fun composer(fragment: TestNode) {
+        val below = fragment.add(TestNode(viewId = ig("direct_thread_content_below_action_bar"), bounds = COMPOSER))
+        val bar = below.add(TestNode(viewId = ig("message_composer_bar"), bounds = COMPOSER))
+        val container = bar.add(TestNode(viewId = ig("row_thread_composer_container"), bounds = COMPOSER))
+        container.add(TestNode(viewId = ig("row_thread_composer_edittext"), className = "android.widget.EditText", text = "Message…", bounds = Bounds(180, 2746, 819, 2896)))
+    }
+
+    private fun threadTree(): TestNode {
+        if (compose) return composeThreadTree()
+        val s = currentS()
+        val root = TestNode(className = "android.widget.FrameLayout", bounds = SCREEN)
+        val fragment = root.add(TestNode(viewId = ig("thread_fragment_container"), bounds = SCREEN))
+        header(fragment)
 
         val list = fragment.add(
             TestNode(
@@ -383,28 +463,102 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
             val row = messages.size - 1 - messages.indexOf(msg)
             val rowBounds = clip(rect)
             when (msg) {
-                is Text -> list.add(TestNode(rowIndex = row, bounds = rowBounds)).add(
-                    TestNode(viewId = ig("direct_text_message_text_view"), className = "android.widget.TextView", text = "hi", bounds = rowBounds),
+                is Text -> list.add(TestNode(rowIndex = rowOf(row), bounds = rowBounds)).add(
+                    TestNode(viewId = ig("direct_text_message_text_view"), className = "android.widget.TextView", text = "hi ${msg.serial}", bounds = rowBounds),
                 )
-                is SenderName -> list.add(TestNode(viewId = ig("username"), className = "android.widget.TextView", text = msg.name, rowIndex = row, bounds = rowBounds))
+                is SenderName -> list.add(TestNode(viewId = ig("username"), className = "android.widget.TextView", text = msg.name, rowIndex = rowOf(row), bounds = rowBounds))
                 LoadMore -> {
-                    list.add(TestNode(viewId = ig("row_load_more_button"), rowIndex = row, bounds = rowBounds))
+                    list.add(TestNode(viewId = ig("row_load_more_button"), rowIndex = rowOf(row), bounds = rowBounds))
                     loadMoreVisible = loadMoreVisible || rowBounds.height > 0
                 }
                 is Share -> list.add(shareRow(msg, row, rect))
             }
         }
         maybeLoadOlder(loadMoreVisible)
-
-        val below = fragment.add(TestNode(viewId = ig("direct_thread_content_below_action_bar"), bounds = COMPOSER))
-        val bar = below.add(TestNode(viewId = ig("message_composer_bar"), bounds = COMPOSER))
-        val container = bar.add(TestNode(viewId = ig("row_thread_composer_container"), bounds = COMPOSER))
-        container.add(TestNode(viewId = ig("row_thread_composer_edittext"), className = "android.widget.EditText", text = "Message…", bounds = Bounds(180, 2746, 819, 2896)))
+        composer(fragment)
         return root
     }
 
+    private fun composeThreadTree(): TestNode {
+        val s = currentS()
+        val root = TestNode(className = "android.widget.FrameLayout", bounds = SCREEN)
+        val fragment = root.add(TestNode(viewId = ig("thread_fragment_container"), bounds = SCREEN))
+        header(fragment)
+        val host = fragment.add(
+            TestNode(viewId = ig("direct_thread_lazy_column_host"), className = "androidx.compose.ui.platform.ComposeView", bounds = COMPOSE_LIST),
+        )
+        val list = host.add(TestNode(className = "android.view.View", bounds = COMPOSE_LIST)).add(
+            TestNode(
+                className = "android.view.View",
+                isScrollable = true,
+                bounds = COMPOSE_LIST,
+                rowCount = messages.size,
+                canScrollForward = s > 0,
+                canScrollBackward = s < maxS(),
+                onAction = { _, a -> onListAction(a) },
+            ),
+        )
+        var loadMoreVisible = false
+        for ((msg, rect) in layout()) {
+            val rowBounds = clipCompose(rect) ?: continue
+            val row = list.add(TestNode(className = "android.view.View", bounds = rowBounds))
+            when (msg) {
+                is Text -> row.add(TestNode(className = "android.widget.TextView", text = "hi ${msg.serial}", bounds = rowBounds))
+                is SenderName -> row.add(TestNode(className = "android.widget.TextView", text = msg.name, bounds = rowBounds))
+                LoadMore -> loadMoreVisible = true
+                is Share -> composeShareRow(row, msg, rect)
+            }
+        }
+        maybeLoadOlder(loadMoreVisible)
+        composer(fragment)
+        return root
+    }
+
+    private fun composeShareRow(row: TestNode, share: Share, rect: Bounds) {
+        val card = cardRect(share, rect)
+        val view = "android.view.View"
+        if (!share.fromMe) {
+            clipCompose(Bounds(54, card.bottom - 84, 138, card.bottom))?.let { b ->
+                row.add(TestNode(className = view, bounds = b)).add(TestNode(className = view, isClickable = true, bounds = b))
+            }
+        }
+        clipCompose(card)?.let { cardBounds ->
+            val cardNode = row.add(
+                TestNode(className = view, bounds = cardBounds, onAction = { _, a -> a == NodeAction.ShowOnScreen && composeShowOnScreen(share) }),
+            )
+            if (share.type == MediaType.REEL) {
+                val inner = cardNode.add(TestNode(className = view, bounds = cardBounds))
+                inner.add(TestNode(className = view, bounds = cardBounds)) // the video
+                clipCompose(labelOf(share, rect)!!)?.let { inner.add(TestNode(className = view, bounds = it)) }
+                clipCompose(Bounds(card.left, card.top, card.left + 144, card.top + 144))?.let { inner.add(TestNode(className = view, bounds = it)) }
+                clipCompose(Bounds(card.left + 138, card.top + 44, card.right - 72, card.top + 94))?.let {
+                    inner.add(TestNode(className = "android.widget.TextView", text = share.author, bounds = it))
+                }
+            } else {
+                clipCompose(Bounds(card.left + 6, card.top + 6, card.left + 81, card.top + 81))?.let { cardNode.add(TestNode(className = view, bounds = it)) }
+                clipCompose(Bounds(card.left + 100, card.top + 20, card.left + 400, card.top + 70))?.let {
+                    cardNode.add(TestNode(className = "android.widget.TextView", text = share.author, bounds = it))
+                }
+                clipCompose(mediaRect(share, rect))?.let { cardNode.add(TestNode(className = view, bounds = it)) }
+                clipCompose(Bounds(card.left + 39, card.top + 1000, card.right - 39, card.bottom - 30))?.let {
+                    cardNode.add(TestNode(className = "android.widget.TextView", text = share.caption, bounds = it))
+                }
+            }
+        }
+        for ((desc, b) in sideButtons(share, card)) {
+            clipCompose(b)?.let { row.add(TestNode(className = "android.widget.ImageView", contentDescription = desc, isClickable = true, bounds = it)) }
+        }
+        val pill = clipCompose(pillRect(card)) ?: return
+        val reaction = share.reaction
+        if (reaction != null) {
+            row.add(TestNode(className = view, isClickable = true, bounds = pill)).add(TestNode(className = "android.widget.TextView", text = reaction, bounds = pill))
+        } else if (!share.fromMe) {
+            row.add(TestNode(className = "android.widget.Button", isClickable = true, bounds = pill)) // the empty "react" button
+        }
+    }
+
     private fun shareRow(share: Share, row: Int, rect: Bounds): TestNode {
-        val rowNode = TestNode(viewId = ig("message_content"), rowIndex = row, bounds = clip(rect))
+        val rowNode = TestNode(viewId = ig("message_content"), rowIndex = rowOf(row), bounds = clip(rect))
         val horizontal = rowNode.add(TestNode(viewId = ig("message_content_horizontal_linear_layout"), bounds = clip(rect)))
         val vertical = horizontal.add(TestNode(viewId = ig("message_content_vertical_linear_layout"), bounds = clip(rect)))
         val placeholder = vertical.add(TestNode(viewId = ig("message_placeholder_container"), bounds = clip(rect)))
@@ -485,6 +639,13 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
 
         /** One page scroll: the visible height of the list. */
         const val PAGE = CONTENT_BOTTOM - LIST_TOP
+
+        /** The Compose list: from the top of the header to under the composer. */
+        val COMPOSE_LIST = Bounds(0, 159, 1344, LIST_BOTTOM)
+        const val BAND_H = 192
+        const val SIDE_W = 144
+
+        private var nextSerial = 0
         const val ATTACH_MARGIN = 300
 
         const val SCROLL_ANIM_MS = 250L

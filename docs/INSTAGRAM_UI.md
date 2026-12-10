@@ -95,6 +95,62 @@ All of these were measured on a device. They're what the Navigator relies on:
 - At the top of a long chat, the load-more row appears while Instagram fetches older
   messages. The list can't scroll older until they arrive, so the Navigator waits.
 
+### The new chat (in testing)
+
+Some accounts on 458 get a rebuilt chat (Instagram tests it per account: on the same build,
+other accounts keep the classic one). Header and composer are unchanged; the message list is
+Compose, so nothing in it has an id:
+
+```text
+message_list_refresh_container
+ └─ direct_thread_lazy_column_host        ComposeView; ComposeChat reads what's inside
+     └─ View
+         └─ View, scrollable              the list: row-count, but no row numbers
+             ├─ View                      one message
+             │   ├─ View                  the card: the row's biggest non-clickable child
+             │   │    reel: a View exactly the card's size (the video), and a band across the
+             │   │          top holding the creator's name
+             │   │    post: the author, the picture, the caption, top to bottom
+             │   ├─ ImageView "Forward message", ImageView "Riff cutout icon"   beside a share
+             │   ├─ View, clickable > TextView "😂" (+ a View: who reacted, groups only) + Button
+             │   └─ View > View, clickable           the sender's avatar (received)
+             └─ View > View, clickable > View "Seen by …" + stacked avatar Views (groups)
+```
+
+What Reel Pilot takes from it:
+
+- **Shared media.** A row whose card has the Forward / Riff buttons beside it; text
+  messages and quoted replies have neither. It's a **reel** if something inside fills the
+  card exactly, else a **post**. Cards right of centre are yours, as in the classic chat.
+- **Identity.** The same `TYPE|creator|caption` key. A post's author is the text above its
+  picture and its caption the text below; a card cut off by the screen can lose either, and
+  readings that agree on what they both show count as the same card.
+- **Reactions.** An emoji in a clickable pill in the card's row. An empty button is the
+  "react" button: no reaction.
+- **Group chats.** A pill that shows who reacted (an avatar beside the emoji: one-to-one
+  pills hold only the emoji), or a "seen by" row with two or more stacked avatars. The
+  header's `floating_header_avatar` ids are no tell: one-to-one chats have up to three.
+- **Tappable area.** The list runs on under the header as well as the composer; taps stay
+  between them.
+
+How it moves, measured on the emulator:
+
+- `ACTION_SCROLL_BACKWARD` / `FORWARD` move a page: a little more than the visible area
+  (2264–2313 px, with 2295 px visible and a 2662 px list). The move eases out on a spring
+  whose last moments shift less than a pixel per read, and a tap on a list still moving
+  only stops it, so the Navigator waits for the list to hold still for 160 ms.
+- There's no `ACTION_SCROLL_TO_POSITION`, so older history is paged.
+- `ACTION_SHOW_ON_SCREEN` brings a card inside the *list's* bounds, which run on under the
+  header: a card there may not move. The Navigator then taps what's visible.
+- Nodes scrolled fully out of view are left out of the tree.
+
+Without row numbers the Navigator tracks where things are. Before each of its own scrolls
+it notes the rows on screen, and after, lines them up to measure the move (`ListShift`).
+When nothing lines up (a page moves everything), it assumes a page, as last measured; a
+page that reached the end of the chat moved anywhere up to that. An edge the list cuts off
+only bounds where the card's real edge is. The one case it can't settle: two identical
+cards (same creator, same reaction) a page apart right at the end of a chat.
+
 ## The viewer
 
 Opened from a chat, reels and (since 458) posts use the same clips viewer:
@@ -139,7 +195,9 @@ rm thread_group.raw.xml
 ```
 
 The dump is taken by the running service, so it works while a reel plays and doesn't
-disturb Instagram. It includes Reel Pilot's extra attributes (`row-index`, `row-count`,
+disturb Instagram. In the new chat (above) the sanitizer can't tell creators from other
+text, since there are no ids, so they come out `[redacted]`; give them placeholders by hand
+if a test needs them. It includes Reel Pilot's extra attributes (`row-index`, `row-count`,
 `scroll-forward`, `scroll-backward`), which the tests need. `*.raw.xml` files are
 git-ignored.
 
@@ -178,5 +236,6 @@ list and log where it landed). Logs go to `adb logcat -s ReelPilot`.
 
 | Instagram | What changed | What Reel Pilot does |
 |---|---|---|
+| 458, some accounts | The whole message list became Compose inside `direct_thread_lazy_column_host`: no ids, no row numbers, no row jumps, spring-eased page scrolls. | Reads it by its structure (`ComposeChat`), tracks positions across its own scrolls, waits for scrolls to stop. |
 | 458 | The chat header became Compose: `header_title` and `header_avatar` are gone. Shared posts open in the clips viewer like reels. The inbox became Compose. Story replies are quoted inside `context_reply_context_message_container`. | Reads the title from the header's first text, detects groups by other signals, reads the viewer author from "Post by …" too, and skips quoted cards. |
-| Earlier builds (captured mid-2026) | View-based header with `header_title` / `header_avatar`. | The `legacy_*` fixtures keep these paths tested. They were taken with `uiautomator`, so they carry no row info, which also tests the Navigator's fallback to keys. |
+| Earlier builds (captured mid-2026) | View-based header with `header_title` / `header_avatar`. | The `legacy_*` fixtures keep these paths tested. They were taken with `uiautomator`, so they carry no row info: the Navigator then tracks positions, as in the new chat. |

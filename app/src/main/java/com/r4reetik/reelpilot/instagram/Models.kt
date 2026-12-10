@@ -72,6 +72,8 @@ data class ThreadSnapshot(
     val canScrollOlder: Boolean,
     /** Instagram is showing its "load older messages" row. */
     val moreToLoad: Boolean,
+    /** The message list's own bounds (they can run on under the header and composer). */
+    val listBounds: Bounds = viewport,
 ) {
     /** True when every item has a row, so rows can be trusted for ordering and identity. */
     val hasRows: Boolean get() = visibleRows != null && rowCount != null && items.all { it.row != null }
@@ -106,4 +108,68 @@ data class ScanResult(
     companion object {
         val NOT_IN_THREAD = ScanResult(inThread = false, items = emptyList(), anchorIndex = -1, viewport = Bounds.EMPTY)
     }
+}
+
+/** A message row on screen and a hash of its content (see [Matcher.rowSignatures]). */
+data class RowSignature(val bounds: Bounds, val hash: Int)
+
+/**
+ * How far a chat list moved across a scroll, measured from the rows on screen before and
+ * after it: the offset that lines up the most rows with the same content. Used where the
+ * list doesn't number its rows (the Compose chat), so the Navigator can keep track of an
+ * item by its position.
+ */
+object ListShift {
+
+    /**
+     * Px the content moved down (negative: up), or null if no rows line up (it moved further
+     * than a screen) or it can't be told (identical rows repeated). A move only counts if it
+     * explains what's on screen now: rows it would leave in view must be there.
+     */
+    fun estimate(before: List<RowSignature>, after: List<RowSignature>): Int? {
+        val scored = possibleMoves(before, after)
+        val (best, bestScore) = scored.firstOrNull() ?: return null
+        // Equally good offsets far apart (identical rows repeated) can't be told apart.
+        val tie = scored.drop(1).any { (d, s) -> s == bestScore && kotlin.math.abs(d - best) > TOLERANCE_PX }
+        return if (tie) null else best
+    }
+
+    /**
+     * The least the content can have moved (≥ 0, down if [contentDown], else up) to show
+     * [after]: the smallest move that explains the rows, or — if none does — enough that
+     * none of the rows [before] (each whole in [list]) is whole on screen any more.
+     */
+    fun leastMove(before: List<RowSignature>, after: List<RowSignature>, list: Bounds, contentDown: Boolean): Int {
+        val sign = if (contentDown) 1 else -1
+        possibleMoves(before, after).map { it.first * sign }.filter { it >= 0 }.minOrNull()?.let { return it }
+        if (before.isEmpty()) return 0
+        val least = if (contentDown) list.bottom - before.minOf { it.bounds.bottom } else before.maxOf { it.bounds.top } - list.top
+        return least.coerceAtLeast(0)
+    }
+
+    /** Moves that explain what's on screen now, with how many rows each lines up, best first. */
+    private fun possibleMoves(before: List<RowSignature>, after: List<RowSignature>): List<Pair<Int, Int>> {
+        if (before.isEmpty() || after.isEmpty()) return emptyList()
+        val candidates = HashSet<Int>()
+        for (b in before) for (a in after) if (a.hash == b.hash && kotlin.math.abs(a.bounds.height - b.bounds.height) <= TOLERANCE_PX) {
+            candidates.add(a.bounds.top - b.bounds.top)
+        }
+        val inView = after.minOf { it.bounds.top } - TOLERANCE_PX..after.maxOf { it.bounds.bottom } + TOLERANCE_PX
+        return candidates
+            .map { d -> d to score(d, before, after) }
+            .filter { (d, score) -> score > 0 && consistent(d, score, before, inView) }
+            .sortedByDescending { it.second }
+    }
+
+    /** At least two thirds of the rows that moving by [d] keeps in view were found there. */
+    private fun consistent(d: Int, score: Int, before: List<RowSignature>, inView: IntRange): Boolean {
+        val expected = before.count { it.bounds.top + d in inView && it.bounds.bottom + d in inView }
+        return score * 3 >= expected * 2
+    }
+
+    private fun score(d: Int, before: List<RowSignature>, after: List<RowSignature>): Int = before.count { b ->
+        after.any { a -> a.hash == b.hash && kotlin.math.abs(a.bounds.top - (b.bounds.top + d)) <= TOLERANCE_PX }
+    }
+
+    private const val TOLERANCE_PX = 2
 }

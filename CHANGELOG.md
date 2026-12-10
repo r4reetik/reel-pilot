@@ -14,6 +14,13 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
 
 ### Added
 
+- Support for Instagram's new chat screen, which Instagram is testing on some accounts
+  (seen with Instagram 458). It's drawn with Compose and has no view ids or message numbers,
+  so the floating button never appeared in it. Reel Pilot now reads it by its layout: it
+  finds shared reels and posts, skips yours and quoted replies, reads reactions, and tells
+  group chats by the avatars on reactions and "seen by" rows. Stepping keeps its place by
+  measuring how far each of its own scrolls moved the list, and waits for the list to stop
+  easing before it taps.
 - Diagnostics → **For a bug report**: copies the captured Instagram screen's layout with all
   text removed, safe to attach to an issue.
 - Tests: the screen-reading logic runs against sanitized captures of real Instagram screens,
@@ -69,6 +76,13 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
 
 ### Fixed
 
+- Reel Pilot never taps outside the chat's visible message area. A card scrolled almost out
+  of view used to be tapped at its full bounds, which could land on the header's call
+  buttons or in the message box.
+- If shares keep opening something other than the viewer (such as a story), a step gives up
+  after three tries instead of trying every share in the chat.
+- In chats that don't number their messages (Instagram before 458), two reels by the same
+  creator are now told apart by where they are, instead of being mixed up.
 - Instagram 458: the chat header is now drawn with Compose and lost its view ids. Reel Pilot
   reads the chat's name from the new header, so group chats are remembered again and
   **Unreacted only** stays out of them.

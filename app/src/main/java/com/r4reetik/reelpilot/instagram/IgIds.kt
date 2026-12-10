@@ -32,6 +32,14 @@ object IgIds {
     /** The scrollable list of messages (a RecyclerView; newest message = row 0). */
     val MESSAGE_LIST = Role("message_list")
 
+    /**
+     * The rebuilt chat Instagram is testing on some accounts (seen on v458, alongside the
+     * classic chat on other accounts with the same build): the message list is drawn with
+     * Compose inside this host view, so the list and everything in it has no ids and no row
+     * numbers. [ComposeChat] reads it by its structure instead.
+     */
+    val MESSAGE_LIST_COMPOSE = Role("direct_thread_lazy_column_host")
+
     /** The bar across the top of a chat (back button, name, call buttons). */
     val THREAD_HEADER = Role("direct_thread_header")
 

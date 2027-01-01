@@ -14,6 +14,20 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [2.0.0] - 2027-01-01
+
+### Added
+
 - Support for Instagram's new chat screen, which Instagram is testing on some accounts
   (seen with Instagram 458). It's drawn with Compose and has no view ids or message numbers,
   so the floating button never appeared in it. Reel Pilot now reads it by its layout: it
@@ -96,10 +110,6 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
 - Release builds can be signed from environment variables (for CI) as well as from
   `keystore.properties`.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - Holding a volume key in volume-key mode changes the volume again. Android doesn't tell
@@ -131,8 +141,6 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
   your finger and the screen edge.
 - If Android refuses to show the floating controls once, Reel Pilot tries again instead of
   leaving them gone until the service restarts.
-
-### Security
 
 ## [1.5.0] - 2026-10-15
 
@@ -211,4 +219,5 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
   full-screen viewer, to step through the reels and posts other people shared with you.
 - Diagnostics screen.
 
-[unreleased]: https://github.com/r4reetik/reel-pilot/commits/main
+[unreleased]: https://github.com/r4reetik/reel-pilot/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/r4reetik/reel-pilot/releases/tag/v2.0.0

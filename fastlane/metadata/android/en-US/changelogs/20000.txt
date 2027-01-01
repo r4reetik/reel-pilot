@@ -1,0 +1,7 @@
+- A new look: black and yellow, based on airport signs, and easier to read in light and dark theme.
+- Works with Instagram 460, and with the new chat screen Instagram is testing on some accounts.
+- Quicker steps, above all when going back through a long chat.
+- Holding a volume key changes the volume again.
+- A smaller app: 1.5 MB.
+
+Full notes: https://github.com/r4reetik/reel-pilot/releases/tag/v2.0.0

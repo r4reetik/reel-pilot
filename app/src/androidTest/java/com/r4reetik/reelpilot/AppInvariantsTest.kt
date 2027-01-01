@@ -1,6 +1,7 @@
 package com.r4reetik.reelpilot
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.PermissionInfo
@@ -73,6 +74,20 @@ class AppInvariantsTest {
     fun settingsAreExcludedFromBackup() {
         val app = context.packageManager.getApplicationInfo(context.packageName, 0)
         assertTrue("android:allowBackup must be false", app.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP == 0)
+    }
+
+    /**
+     * Release builds only keep the code of the initializers named in proguard-rules.pro, so one
+     * a library adds later would crash them at start. Keep it there as well, or remove it in
+     * the manifest as is done for EmojiCompat.
+     */
+    @Test
+    fun onlyTheKnownLibraryInitializersRunAtStart() {
+        val provider = ComponentName(context, "androidx.startup.InitializationProvider")
+        val flags = PackageManager.ComponentInfoFlags.of(PackageManager.GET_META_DATA.toLong())
+        val metaData = context.packageManager.getProviderInfo(provider, flags).metaData
+        val initializers = metaData.keySet().filter { metaData.getString(it) == "androidx.startup" }
+        assertEquals(listOf("androidx.profileinstaller.ProfileInstallerInitializer"), initializers)
     }
 
     private fun requestedPermissions(): List<String> =

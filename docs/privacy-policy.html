@@ -5,25 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reel Pilot — Privacy Policy</title>
 <style>
-  :root { --bg: #ffffff; --fg: #1a1a1c; --muted: #5b5b66; --line: #e6e6ea; --accent: #c13584; }
+  :root { --bg: #ffffff; --fg: #17191b; --muted: #4c5155; --rule: #17191b; --sign: 4px solid #17191b; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #111114; --fg: #ececf1; --muted: #a3a3ad; --line: #2a2a31; --accent: #e1306c; }
+    :root { --bg: #17191b; --fg: #f4f5f5; --muted: #b4babe; --rule: #f4f5f5; --sign: 0; }
   }
-  html { background: var(--bg); }
-  body { margin: 0 auto; max-width: 720px; padding: 32px 16px 64px; color: var(--fg);
-         font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  h1 { font-size: 28px; margin: 0 0 4px; }
-  h2 { font-size: 19px; margin: 32px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  html { background: var(--bg); color-scheme: light dark; }
+  body { margin: 0 auto; max-width: 640px; padding: 32px 20px 64px; color: var(--fg);
+         font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1, h2, .sign { font-family: "Roboto Condensed", "Helvetica Neue Condensed", "Arial Narrow", system-ui, sans-serif;
+                  font-weight: 700; line-height: 1.15; }
+  .sign { display: inline-block; margin: 0 0 20px; font-size: 26px; color: #ffc61a; background: #17191b;
+          border: var(--sign); border-radius: 4px; }
+  .sign span { display: block; padding: 4px 14px; border: 2px solid #ffc61a; border-radius: 2px; }
+  h1 { font-size: 36px; margin: 0 0 8px; }
+  h2 { font-size: 25px; margin: 36px 0 8px; padding-top: 12px; border-top: 3px solid var(--rule); }
   .meta { color: var(--muted); margin: 0 0 24px; }
   ul { padding-left: 20px; }
-  li { margin: 4px 0; }
-  .note { border-left: 3px solid var(--accent); padding: 4px 12px; color: var(--muted); }
-  code { font-size: 14px; }
+  li { margin: 6px 0; }
+  a { color: inherit; text-underline-offset: 3px; }
+  a:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  code { font-size: 15px; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
-<h1>Reel Pilot — Privacy Policy</h1>
-<p class="meta">Effective date: 9 October 2026 · App package: <code>com.r4reetik.reelpilot</code></p>
+<p class="sign"><span>Reel Pilot</span></p>
+<h1>Privacy policy</h1>
+<p class="meta">Effective date: 1 January 2027 · App package: <code>com.r4reetik.reelpilot</code></p>
 
 <p>Reel Pilot is an Android app that lets you step through the reels and posts other
 people shared with you in an Instagram direct-message chat. This policy explains exactly
@@ -31,7 +38,7 @@ what the app accesses and what it does with it. In short: <strong>Reel Pilot col
 personal data, stores nothing about you beyond its own settings, and cannot send anything
 anywhere — it has no internet permission.</strong></p>
 
-<p class="note">Reel Pilot is an independent app. It is not affiliated with, endorsed by,
+<p>Reel Pilot is an independent app. It is not affiliated with, endorsed by,
 or sponsored by Instagram or Meta.</p>
 
 <h2>What Reel Pilot accesses</h2>
@@ -60,7 +67,9 @@ changes your settings, or acts on its own.</p>
       permission and contains no analytics, advertising, crash-reporting or networking
       code, so it is technically unable to transmit data.</li>
   <li><strong>Nothing from Instagram is stored.</strong> Screen content is read in memory
-      for the current action and discarded.</li>
+      for the current action and discarded. If you ask the hidden diagnostics page to capture
+      an Instagram screen, its layout is kept in memory, with every text replaced by its
+      length, until the app closes. It leaves the app only if you copy it yourself.</li>
   <li><strong>On-device settings only.</strong> The app saves your own preferences (control
       style, whether to include posts, whether to skip reels you've reacted to, control
       opacity and position, and whether you accepted the disclosure) in its private storage on your phone. They are excluded from
@@ -85,6 +94,9 @@ child's personal data.</p>
 new effective date.</p>
 
 <h2>Contact</h2>
-<p>Questions about this policy: <strong>[your contact email]</strong></p>
+<p>For questions about this policy or your privacy, contact the developer (r4reetik on GitHub)
+by <a href="https://github.com/r4reetik/reel-pilot/issues">opening an issue</a>. Issues are
+public, so please leave out anything personal. To report something privately, use the
+<a href="https://github.com/r4reetik/reel-pilot/security/advisories/new">private report form</a>.</p>
 </body>
 </html>

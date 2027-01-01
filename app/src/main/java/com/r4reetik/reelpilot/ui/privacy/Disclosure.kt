@@ -1,32 +1,28 @@
 package com.r4reetik.reelpilot.ui.privacy
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.r4reetik.reelpilot.data.PrefsRepository
-import com.r4reetik.reelpilot.ui.ReelPilotWordmark
+import com.r4reetik.reelpilot.ui.components.LinkButton
+import com.r4reetik.reelpilot.ui.components.PlainButton
+import com.r4reetik.reelpilot.ui.components.Section
+import com.r4reetik.reelpilot.ui.components.SubScreenHeader
 import com.r4reetik.reelpilot.ui.onboarding.openAccessibilitySettings
 
 /**
@@ -40,7 +36,7 @@ import com.r4reetik.reelpilot.ui.onboarding.openAccessibilitySettings
  */
 @Composable
 fun DisclosureContent(modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             "Reel Pilot uses Android's Accessibility service. Here's exactly what that means.",
             style = MaterialTheme.typography.bodyLarge,
@@ -80,12 +76,8 @@ fun DisclosureContent(modifier: Modifier = Modifier) {
 @Composable
 private fun DisclosurePoint(title: String, body: String) {
     Column {
-        Text(
-            title,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(2.dp))
         Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -107,49 +99,23 @@ fun PrivacyScreen(prefs: PrefsRepository, onBack: () -> Unit, modifier: Modifier
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    ReelPilotWordmark()
-                    Text(
-                        "Privacy",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TextButton(onClick = onBack) { Text("Done") }
-            }
+            SubScreenHeader("Privacy", onBack)
 
-            PrivacyCard {
-                DisclosureContent()
-            }
+            DisclosureContent()
 
-            PrivacyCard {
-                Text(
-                    "Privacy policy",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
+            Section("Privacy policy") {
+                SectionText(
                     "Reel Pilot collects no personal data. It has no internet permission, no " +
                         "analytics, no ads and no crash reporting. The only things it saves are your " +
                         "own settings on this device (control style, opacity, button position). " +
                         "Uninstalling the app removes them.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            PrivacyCard {
-                Text(
-                    if (consent) "You've agreed to this." else "You haven't agreed to this.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
+            Section(if (consent) "You've agreed to this" else "You haven't agreed to this") {
+                SectionText(
                     if (consent) {
                         "Withdrawing stops Reel Pilot immediately: it will read nothing and show " +
                             "nothing. To remove its access entirely, also switch it off in " +
@@ -157,24 +123,14 @@ fun PrivacyScreen(prefs: PrefsRepository, onBack: () -> Unit, modifier: Modifier
                     } else {
                         "Reel Pilot stays completely inactive until you agree."
                     },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
                 if (consent) {
-                    OutlinedButton(
-                        onClick = { prefs.setConsentGiven(false) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Withdraw consent") }
-                    TextButton(
-                        onClick = { context.openAccessibilitySettings() },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Open Accessibility settings") }
+                    PlainButton(text = "Withdraw consent", onClick = { prefs.setConsentGiven(false) })
+                    Spacer(Modifier.height(4.dp))
+                    LinkButton(text = "Open Accessibility settings", onClick = { context.openAccessibilitySettings() })
                 } else {
-                    OutlinedButton(
-                        onClick = { prefs.setConsentGiven(true) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("I agree") }
+                    PlainButton(text = "I agree", onClick = { prefs.setConsentGiven(true) })
                 }
             }
         }
@@ -182,14 +138,6 @@ fun PrivacyScreen(prefs: PrefsRepository, onBack: () -> Unit, modifier: Modifier
 }
 
 @Composable
-private fun PrivacyCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Column(Modifier.padding(20.dp), content = content)
-    }
+private fun SectionText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

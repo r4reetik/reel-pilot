@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. If the play button or pill stopped appearing
+        Thanks for taking the time to report this. If the play button or control bar stopped appearing
         or stepping after an **Instagram update**, use the "Instagram changed its layout"
         template instead.
 
@@ -55,7 +55,7 @@ body:
       label: Controls in use
       description: Settings → Controls.
       options:
-        - On-screen controls (play button and pill)
+        - On-screen controls (play button and control bar)
         - Volume keys
         - Both
     validations:
@@ -76,7 +76,7 @@ body:
       placeholder: |
         1. Open a one-to-one chat with several shared reels
         2. Tap the play button
-        3. Tap › twice quickly
+        3. Tap → twice quickly
         4. …
     validations:
       required: true

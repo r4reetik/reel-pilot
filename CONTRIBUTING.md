@@ -48,8 +48,8 @@ one, as Dependabot does.
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew installDebug         # install on the connected device or emulator
 ./gradlew testDebugUnitTest    # JVM unit tests (traces in app/build/nav-traces/)
-./gradlew lintDebug            # Android lint; errors fail the build
-./gradlew testDebugUnitTest lintDebug assembleDebug   # exactly what CI runs
+./gradlew lintRelease          # Android lint; errors fail the build
+./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease   # exactly what CI runs
 ./gradlew connectedDebugAndroidTest   # on-device tests (CI runs them on main); uninstalls the app afterwards
 ./gradlew -q printVersion      # versionName / versionCode from version.properties
 ```
@@ -98,7 +98,7 @@ unless a release key is configured; see [docs/RELEASING.md](docs/RELEASING.md).
    [CHANGELOG.md](CHANGELOG.md), in the matching subsection (Added, Changed, Deprecated,
    Removed, Fixed, Security). Write it for users, not for reviewers. Don't change
    `version.properties`; releases do that.
-5. Make sure `./gradlew testDebugUnitTest lintDebug assembleDebug` passes. CI runs the same on
+5. Make sure `./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease` passes. CI runs the same on
    every pull request and must be green before merging.
 6. Pull requests are squash-merged, so the pull request title becomes the commit on `main`.
 

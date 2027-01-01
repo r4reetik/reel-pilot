@@ -2,35 +2,41 @@ package com.r4reetik.reelpilot.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.DeviceFontFamilyName
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Clean, modern sans-serif. (System font keeps the APK tiny — no font assets.)
+/**
+ * Sign lettering: the condensed cut of Android's own font, in bold. It's on the phone
+ * already, so it adds nothing to the APK. A phone without it falls back to the normal cut.
+ */
+private val SignLettering = FontFamily(
+    Font(DeviceFontFamilyName("sans-serif-condensed"), FontWeight.Bold),
+)
+
+private fun sign(size: Int, line: Int) = TextStyle(
+    fontFamily = SignLettering,
+    fontWeight = FontWeight.Bold,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+)
+
+private fun text(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
+    fontFamily = FontFamily.SansSerif,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+)
+
+/** Signs for titles and actions, plain text for everything you read. Nothing in capitals. */
 val ReelPilotTypography = Typography(
-    headlineLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 38.sp,
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-    ),
-    labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.2.sp,
-    ),
+    headlineLarge = sign(36, 40), // the screen's title
+    headlineMedium = sign(26, 32), // a title on a sign
+    headlineSmall = sign(24, 28), // a section, an onboarding step
+    titleMedium = text(17, 24, FontWeight.SemiBold), // a row's title
+    bodyLarge = text(16, 24),
+    bodyMedium = text(15, 22),
+    labelLarge = sign(20, 24), // a button
 )

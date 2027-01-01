@@ -334,6 +334,24 @@ class NavigatorTest {
     }
 
     @Test
+    fun `stops without pressing Back when another app comes to the front`() {
+        val h = NavHarness {
+            reel("a")
+            text()
+            reel("leaves", opens = Opens.OTHER_APP)
+            text()
+            reel("c")
+        }
+        h.play()
+        val backs = h.ig.backs
+        assertEquals(false, h.prev())
+        assertEquals(FakeInstagram.OtherApp, h.ig.screen)
+        assertEquals("only the viewer was closed", backs + 1, h.ig.backs)
+        assertEquals(0, h.ig.backsElsewhere)
+        assertTrue("stopped after ${h.lastMs} ms", h.lastMs < 2_500)
+    }
+
+    @Test
     fun `taps never land on the creator label or under the composer`() {
         val h = NavHarness { basicChat() }
         h.play()

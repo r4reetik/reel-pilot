@@ -7,25 +7,27 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.widget.LinearLayout
+import androidx.core.content.ContextCompat
 import com.r4reetik.reelpilot.R
 import com.r4reetik.reelpilot.instagram.Reaction
 import kotlin.math.hypot
 
 /**
- * The media-control "pill" (plain Android View — not Compose): backward / emoji slot /
- * forward / close, left→right. The chevrons and ✕ fire [onBackward] / [onForward] /
- * [onCollapse]; the whole pill is also DRAGGABLE — drag the body to move it and the
+ * The control bar (plain Android View — not Compose): backward / emoji slot / forward /
+ * close, left→right. Black with yellow arrows, the quieter of the two sign colourings, because
+ * it sits on top of someone's video. The arrows and ✕ fire [onBackward] / [onForward] /
+ * [onClose]; the whole bar is also DRAGGABLE — drag the body to move it and the
  * [OverlayController] snaps it to the nearest edge (same as the play button).
  *
  * Drag is detected in [onInterceptTouchEvent] only once movement exceeds the touch
- * slop, so a stationary tap still reaches a chevron/✕ child (its click fires); only a
+ * slop, so a stationary tap still reaches an arrow/✕ child (its click fires); only a
  * real drag is intercepted and reported via [onDragDown]/[onDragMove]/[onDragEnd].
  */
-class PillView(context: Context) : LinearLayout(context) {
+class ControlBarView(context: Context) : LinearLayout(context) {
 
     var onForward: () -> Unit = {}
     var onBackward: () -> Unit = {}
-    var onCollapse: () -> Unit = {}
+    var onClose: () -> Unit = {}
 
     /** Drag lifecycle, wired by the controller to move/snap the overlay window. */
     var onDragDown: (rawX: Float, rawY: Float) -> Unit = { _, _ -> }
@@ -33,8 +35,8 @@ class PillView(context: Context) : LinearLayout(context) {
     var onDragEnd: () -> Unit = {}
 
     private val reactionSlot = ReactionSlotView(context)
-    private val backward = ChevronView(context, pointsLeft = true)
-    private val forward = ChevronView(context, pointsLeft = false)
+    private val backward = ArrowView(context, pointsLeft = true)
+    private val forward = ArrowView(context, pointsLeft = false)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
     private var downRawX = 0f
@@ -44,21 +46,21 @@ class PillView(context: Context) : LinearLayout(context) {
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        // Media controls are not mirrored in RTL locales: ‹ is always "previous" on the
-        // left and › "next" on the right, so keep the order left→right everywhere.
+        // Media controls are not mirrored in RTL locales: ← is always "previous" on the
+        // left and → "next" on the right, so keep the order left→right everywhere.
         layoutDirection = LAYOUT_DIRECTION_LTR
         val density = resources.displayMetrics.density
-        // The chevrons and ✕ are 48dp touch targets with smaller glyphs centred inside
-        // (see PillIcons), so the padding is tight and there are no gaps between them —
-        // the pill stays no wider than before and 52dp tall (2dp + 48dp + 2dp).
+        // The arrows and ✕ are 48dp touch targets with smaller glyphs centred inside
+        // (see ControlBarIcons), so the padding is tight and there are no gaps between them —
+        // the bar stays narrow and 52dp tall (2dp + 48dp + 2dp).
         val padH = (4 * density).toInt()
         val padV = (2 * density).toInt()
         setPadding(padH, padV, padH, padV)
 
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = 1000f // fully rounded → pill
-            setColor(0xFF1A1A1C.toInt())
+            cornerRadius = 8 * density
+            setColor(ContextCompat.getColor(context, R.color.sign_black))
         }
 
         backward.setOnClickListener { onBackward() }
@@ -66,7 +68,7 @@ class PillView(context: Context) : LinearLayout(context) {
         backward.contentDescription = context.getString(R.string.cd_previous)
         forward.contentDescription = context.getString(R.string.cd_next)
         val collapse = CloseView(context).apply {
-            setOnClickListener { onCollapse() }
+            setOnClickListener { onClose() }
             contentDescription = context.getString(R.string.cd_close)
         }
 
@@ -84,10 +86,10 @@ class PillView(context: Context) : LinearLayout(context) {
         reactionSlot.setReactionState(reaction)
     }
 
-    /** Dim › / ‹ when nothing newer / older is known to exist (they stay tappable). */
+    /** Mark → / ← when nothing newer / older is known to exist (they stay tappable). */
     fun setEnds(hasNewer: Boolean, hasOlder: Boolean) {
-        forward.dimmed = !hasNewer
-        backward.dimmed = !hasOlder
+        forward.atEnd = !hasNewer
+        backward.atEnd = !hasOlder
     }
 
     /** Show a spinner in the emoji slot while a step runs. */

@@ -62,17 +62,17 @@ class PrefsRepository private constructor(context: Context) {
         notifyAlphaChanged()
     }
 
-    // ---- pillAlpha: media-control pill OPACITY (MIN_ALPHA..1f) ------------------
-    private val _pillAlpha = mutableFloatStateOf(readAlpha(KEY_PILL_ALPHA, DEFAULT_PILL_ALPHA))
-    val pillAlpha: State<Float> get() = _pillAlpha
+    // ---- barAlpha: control-bar OPACITY (MIN_ALPHA..1f) ------------------
+    private val _barAlpha = mutableFloatStateOf(readAlpha(KEY_BAR_ALPHA, DEFAULT_BAR_ALPHA))
+    val barAlpha: State<Float> get() = _barAlpha
 
     /** Plain (non-Compose) read for the overlay. */
-    val pillAlphaValue: Float get() = _pillAlpha.floatValue
+    val barAlphaValue: Float get() = _barAlpha.floatValue
 
-    fun setPillAlpha(value: Float) {
+    fun setBarAlpha(value: Float) {
         val v = clampAlpha(value)
-        _pillAlpha.floatValue = v
-        prefs.edit { putFloat(KEY_PILL_ALPHA, v) }
+        _barAlpha.floatValue = v
+        prefs.edit { putFloat(KEY_BAR_ALPHA, v) }
         notifyAlphaChanged()
     }
 
@@ -86,7 +86,7 @@ class PrefsRepository private constructor(context: Context) {
 
     // ---- control modes ---------------------------------------------------------
     // Two independent ways to drive navigation; either or both may be on:
-    //  - overlayEnabled: the floating play button (in a chat) + control pill (in the
+    //  - overlayEnabled: the floating play button (in a chat) + control bar (in the
     //    fullscreen viewer).
     //  - volumeKeysEnabled: nothing drawn over Instagram — Volume Down / Up step to the
     //    next / previous shared reel while one opened from a chat is on screen.
@@ -191,7 +191,7 @@ class PrefsRepository private constructor(context: Context) {
         private const val KEY_DETECT_POSTS = "detect_posts"
         private const val KEY_UNREACTED_ONLY = "unreacted_only"
         private const val KEY_BUTTON_ALPHA = "button_alpha"
-        private const val KEY_PILL_ALPHA = "pill_alpha"
+        private const val KEY_BAR_ALPHA = "pill_alpha" // its name up to 1.5.0; kept, or the setting would be lost
         private const val KEY_RESTRICTED_ACK = "restricted_settings_acknowledged"
         private const val KEY_BUTTON_POS_X = "button_pos_x"
         private const val KEY_BUTTON_POS_Y = "button_pos_y"
@@ -206,7 +206,7 @@ class PrefsRepository private constructor(context: Context) {
         private const val DEFAULT_DETECT_POSTS = true
         private const val DEFAULT_UNREACTED_ONLY = false
         private const val DEFAULT_BUTTON_ALPHA = 0.9f
-        private const val DEFAULT_PILL_ALPHA = 0.95f
+        private const val DEFAULT_BAR_ALPHA = 0.95f
 
         @Volatile
         private var INSTANCE: PrefsRepository? = null

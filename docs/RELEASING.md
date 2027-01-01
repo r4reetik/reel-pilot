@@ -1,14 +1,16 @@
 # Releasing Reel Pilot
 
-This is the maintainer's guide to the release cycle, from changelog entry to a GitHub Release
-(and F-Droid, once the app is listed there; see [F-DROID.md](F-DROID.md)).
+This is the maintainer's guide to the release cycle, from changelog entry to a GitHub Release,
+F-Droid and Google Play (once the app is listed there; see [F-DROID.md](F-DROID.md) and
+[PLAY_STORE.md](PLAY_STORE.md)).
 
 ```text
 PRs land on main            scripts/release.sh minor          tag v1.6.0 pushed
 (each adds an Unreleased  → checks, bump, changelog,       → Release workflow: tests, signed
  changelog entry)            commit, tag, push                APK, checksums, GitHub Release
                                                                         ↓
-                                                  F-Droid (once listed) picks up the tag itself
+                                     F-Droid (once listed) picks up the tag itself;
+                                     Google Play: upload the run's play-bundle artifact
 ```
 
 ## Versions
@@ -135,7 +137,7 @@ follows stable tags, so pre-releases are for people who install from GitHub.
 ## What CI does
 
 **[CI](../.github/workflows/ci.yml)** runs on every push to `main` and every pull request:
-Gradle wrapper validation, then `./gradlew testDebugUnitTest lintDebug assembleDebug` on JDK 21.
+Gradle wrapper validation, then `./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease` on JDK 21.
 Test and lint reports (always) and the debug APK are kept as workflow artifacts for 14 days.
 A newer push to the same pull request or branch cancels the older run.
 
@@ -146,12 +148,16 @@ A newer push to the same pull request or branch cancels the older run.
 2. fails right away, with instructions, if any signing secret is missing;
 3. runs the unit tests;
 4. decodes the release keystore to a temporary file, checks that the password and alias open
-   it, and builds `assembleRelease` signed with it (the keystore file is deleted afterwards);
+   it, and builds the APK and the bundle signed with it (the keystore file is deleted afterwards);
 5. verifies the APK signature with `apksigner`;
-6. renames the APK to `reel-pilot-vX.Y.Z.apk` (F-Droid's recipe downloads it by that name) and
+6. builds the tag a second time, unsigned and in another folder, and checks that the two APKs
+   are identical apart from the signature (`scripts/check-reproducible.py`; F-Droid depends on
+   it);
+7. renames the APK to `reel-pilot-vX.Y.Z.apk` (F-Droid's recipe downloads it by that name) and
    writes `SHA256SUMS.txt`;
-7. keeps those plus the R8 `mapping.txt` as a workflow artifact for 90 days;
-8. creates the GitHub Release with notes from `scripts/changelog-section.sh`, an install note,
+8. keeps those plus the R8 `mapping.txt` as a workflow artifact for 90 days, and for stable
+   versions the signed bundle for Google Play as another (`…-play-bundle`);
+9. creates the GitHub Release with notes from `scripts/changelog-section.sh`, an install note,
    and the signing certificate's SHA-256 fingerprint. Tags with a suffix (`v1.6.0-rc.1`) are
    marked as pre-releases. If the release already exists (a re-run), its files and notes are
    replaced.
@@ -234,6 +240,15 @@ stable tag, builds the app from source, and checks that its build is identical t
 `reel-pilot-vX.Y.Z.apk` from the GitHub Release. If it is, F-Droid ships your signed APK, so
 GitHub and F-Droid installs update each other. The listing comes from `fastlane/` in this
 repository. Getting listed, and what to check, is in [F-DROID.md](F-DROID.md).
+
+## Google Play
+
+After a stable release, download the `…-play-bundle` artifact from the Release workflow's run
+and upload its `app-release.aab` in the Play Console (Test and release → Production, or a
+testing track first). Paste the version's notes as "What's new" (Play allows 500 characters, the
+same as F-Droid, so `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` fits). If a
+release changes what the accessibility service reads or does, update the accessibility
+declaration and the disclosure too. Getting listed is in [PLAY_STORE.md](PLAY_STORE.md).
 
 ## Hotfixes
 

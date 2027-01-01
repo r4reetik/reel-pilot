@@ -113,14 +113,14 @@ jobs:
             exit 1
           fi
 
-      - name: Build signed APK
+      - name: Build signed APK and bundle
         env:
           REEL_PILOT_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           REEL_PILOT_KEYSTORE_PASSWORD: ${{ secrets.REEL_PILOT_KEYSTORE_PASSWORD }}
           REEL_PILOT_KEY_ALIAS: ${{ secrets.REEL_PILOT_KEY_ALIAS }}
           REEL_PILOT_KEY_PASSWORD: ${{ secrets.REEL_PILOT_KEY_PASSWORD }}
         # No configuration cache, so the signing passwords aren't written into a cache entry.
-        run: ./gradlew --no-configuration-cache assembleRelease
+        run: ./gradlew --no-configuration-cache assembleRelease bundleRelease
 
       - name: Remove the keystore
         if: ${{ always() }}
@@ -145,11 +145,35 @@ jobs:
           fi
           echo "cert=$cert" >> "$GITHUB_OUTPUT"
 
+      # What F-Droid will do with the recipe in docs/F-DROID.md: build the tag from source, in
+      # another folder and without the key, and compare. Checked before anything is published.
+      - name: Check the build is reproducible
+        run: |
+          git clone --quiet --no-hardlinks . "$RUNNER_TEMP/rebuild"
+          git -C "$RUNNER_TEMP/rebuild" checkout --quiet --detach "$(git rev-parse HEAD)"
+          (cd "$RUNNER_TEMP/rebuild" && ./gradlew --no-build-cache assembleRelease)
+          scripts/check-reproducible.py app/build/outputs/apk/release/app-release.apk \
+            "$RUNNER_TEMP/rebuild/app/build/outputs/apk/release/app-release-unsigned.apk"
+
       - name: Collect release files
         run: |
           mkdir dist
           cp app/build/outputs/apk/release/app-release.apk "dist/reel-pilot-$TAG.apk"
           (cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      # For Google Play only, so it's kept with the workflow run, not published with the release.
+      # Stable versions only: a pre-release has the same versionCode as its final release, and
+      # Play accepts each versionCode once.
+      - name: Keep the Play bundle as a workflow artifact
+        if: ${{ steps.version.outputs.prerelease == 'false' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reel-pilot-${{ env.TAG }}-play-bundle
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Keep the build as a workflow artifact
         uses: actions/upload-artifact@v7

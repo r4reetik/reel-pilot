@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *  - [NONE]   — not in a DM context → no overlay.
  *  - [THREAD] — inside a DM thread (the message list) → show the PLAY BUTTON. Tapping
  *               it plays the bottom-most fully-visible shared reel/post in fullscreen.
- *  - [VIEWER] — inside the fullscreen media viewer opened from a DM → show the PILL,
+ *  - [VIEWER] — inside the fullscreen media viewer opened from a DM → show the CONTROL BAR,
  *               whose next/previous step through the thread's shared media.
  */
 enum class DmContext { NONE, THREAD, VIEWER }
@@ -25,7 +25,7 @@ object AppState {
 
     /**
      * The user's current DM context. The overlay observes this to choose button vs.
-     * pill vs. hidden; set (debounced) by [ReelPilotAccessibilityService].
+     * bar vs. hidden; set (debounced) by [ReelPilotAccessibilityService].
      */
     private val _dmContext = MutableStateFlow(DmContext.NONE)
     val dmContext: StateFlow<DmContext> = _dmContext.asStateFlow()
@@ -35,14 +35,13 @@ object AppState {
     }
 
     /**
-     * Live reference to the running accessibility service, so the overlay /
-     * navigator can call into it (e.g. scanCurrentThread()). Set in
-     * onServiceConnected and cleared in onUnbind/onDestroy.
+     * The running accessibility service, for the diagnostics page to capture through; null
+     * while it isn't connected.
      */
     @Volatile
     var service: ReelPilotAccessibilityService? = null
 
-    // ---- Diagnostics screen (Phase 6) ------------------------------------------
+    // ---- Diagnostics screen ------------------------------------------------------
     /**
      * Whether the dev-only bounding-box overlay is enabled. Off by default and NOT
      * persisted — it always resets to off on process start, so it can never linger
@@ -74,7 +73,7 @@ object AppState {
     @Volatile
     var lastTreeXml: String? = null
 
-    // ---- Diagnostics ring buffer (read by Phase 6's diagnostics screen) --------
+    // ---- Recent events, listed on the diagnostics screen -------------------------
     /** One recorded diagnostic line (a thread-flag change or a scan summary). */
     data class DiagnosticEntry(val timeMillis: Long, val message: String)
 

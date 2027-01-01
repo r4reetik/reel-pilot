@@ -26,8 +26,8 @@ object IgIds {
     }
 
     // ---- DM thread (the chat) ----------------------------------------------------------
-    // v458 moved the thread HEADER to Jetpack Compose: its title, subtitle and avatars lost
-    // their ids (header_title, header_subtitle, header_avatar…). Only the wrapper keeps one.
+    // v458 drew the chat's HEADER with Jetpack Compose: its title and subtitle had no ids, and
+    // the avatar was called floating_header_avatar. v460 has the older header, ids and all.
 
     /** The scrollable list of messages (a RecyclerView; newest message = row 0). */
     val MESSAGE_LIST = Role("message_list")
@@ -49,8 +49,8 @@ object IgIds {
     /** The composer bar, which overlaps the bottom of the message list (v458 wraps it in message_composer_bar). */
     val COMPOSER_BAR = Role("row_thread_composer_container", "message_composer_bar")
 
-    /** Chat title text — legacy only; v458's Compose header has no id (see [Matcher.threadTitle]). */
-    val HEADER_TITLE_LEGACY = Role("header_title")
+    /** The chat's name. v458's Compose header has no id for it (see [Matcher.threadTitle]). */
+    val HEADER_TITLE = Role("header_title")
 
     /** Top-of-chat "load older messages" row, present only while older history is still to fetch. */
     val LOAD_MORE = Role("row_load_more_button")
@@ -106,8 +106,11 @@ object IgIds {
     /** "Seen by <names>" receipt. */
     val GROUP_SEEN = Role("seen_state_bubble_group_layout")
 
-    /** Stacked header avatars (≥3 nodes in a group) — legacy, gone with v458's Compose header. */
-    val HEADER_AVATAR_LEGACY = Role("header_avatar")
+    /**
+     * The header's avatar: its frame and every picture in it share the id. A group without a
+     * photo of its own shows two members' pictures, one offset from the other.
+     */
+    val HEADER_AVATAR = Role("header_avatar", "floating_header_avatar")
 
     // ---- Full-screen viewer opened from a chat (reels; since v458 also posts) --------------
 

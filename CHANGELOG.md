@@ -36,13 +36,23 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
   Release.
 - Ready for F-Droid: a store listing in `fastlane/`, a "What's new" text per release, and a
   release build that comes out identical on every build, so F-Droid can verify and ship the
-  signed APK from GitHub. Release APKs no longer carry Google's encrypted "Dependency metadata"
-  block.
+  signed APK from GitHub. Every release is checked for that before it's published. Release APKs
+  no longer carry Google's encrypted "Dependency metadata" block.
+- Ready for Google Play: the release workflow also builds the signed bundle Play needs, and
+  [docs/PLAY_STORE.md](docs/PLAY_STORE.md) has the steps and the answers for its forms.
 - MIT license, contribution guide, code of conduct, security policy, and issue and pull
   request templates.
 
 ### Changed
 
+- New design, based on airport taxiway signs: black and yellow for where you are, yellow and black
+  for what to press, red only when something stops the app from working. It covers the icon, the
+  floating button and bar, every screen and the store graphics. The old purple, pink and orange
+  looked too much like Instagram's own, and Reel Pilot isn't connected to Instagram or Meta.
+- Every colour pair meets WCAG 2.2 AA contrast in light and dark theme, which a test now checks.
+  The play button has a black edge, so it shows on any background. At the newest or oldest reel
+  the arrow runs into a bar as well as turning grey, and TalkBack says so. Keyboard and switch
+  users get a clear focus ring. See [docs/DESIGN.md](docs/DESIGN.md).
 - Steps are quicker. Reel Pilot looks at the chat as soon as it's back after closing a reel
   (it's usable ~60–80 ms after Back; Reel Pilot used to wait 120 ms), and its taps no longer
   hold for 60 ms, since Instagram opens a share on release. In Instagram's new chat screen it
@@ -58,9 +68,10 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
   Instagram's vanish-mode hint into view, and a tap during that nudge could miss.
 - All Instagram view ids now live in one place, each with fallbacks for older Instagram
   versions, and debug logging is compiled out of release builds entirely.
+- The developer commands for adb are no longer part of release builds at all.
 - Updated the build to Gradle 9.9, Kotlin 2.5, Compose 1.13 (Material 3 1.5) and the latest
   AndroidX releases. It now compiles against Android SDK platform 37.2.
-- The pill's buttons are bigger touch targets (48 dp) and the pill is no wider than before.
+- The control bar's buttons are bigger touch targets (48 dp) and the bar is no wider than before.
   In right-to-left languages its arrows no longer point the wrong way.
 - The **Transparency** settings are now **Opacity** settings, with a 25% minimum: at 0% the
   controls were invisible but still caught taps.
@@ -70,7 +81,14 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
   by the system compositor instead of an extra drawing pass.
 - TalkBack: the controls are announced as buttons, the play button says "Cancel search" while
   searching, settings switches and sliders have labels, and onboarding steps say whether
-  they're done. Warning and pink text have better contrast.
+  they're done. Warning text and links have better contrast.
+- The opacity settings preview each control over white and black at once.
+- The app is 18% smaller than 1.5.0, at 1.5 MB. Release builds leave out native libraries
+  nothing calls, AndroidX's translations (the app is in English only), an emoji font loader
+  that Android 13 and up doesn't need, and duplicate license files. If a library update ever
+  needs the native code or starts something new with the app, the build or a test fails.
+- The app's own code is compiled when the app is installed or soon after, not interpreted
+  first.
 - The version now lives in `version.properties` as a semantic version, and the Android
   `versionCode` is derived from it (`major × 10000 + minor × 100 + patch`, so 1.5.0 is
   10500). It only ever grows, so updates still install over every earlier build. The file
@@ -84,6 +102,15 @@ repository was public; they are listed here as x.y.0 and have no tags or compare
 
 ### Fixed
 
+- Holding a volume key in volume-key mode changes the volume again. Android doesn't tell
+  Reel Pilot that a key is being held, so a hold counted as a press and stepped to another reel.
+- Instagram 460: checked, and group chats are recognised by the two pictures in the chat's
+  header. Before, a group could pass for a one-to-one chat while no reactions were on screen,
+  and **Unreacted only** then skipped reels in it.
+- If you switch to another app while a step is running, the step stops. It used to press Back
+  a few seconds later, in whatever app was in front by then.
+- The floating controls adapt when you change Android's display size, instead of keeping their
+  old size until the service restarts.
 - Reel Pilot never taps outside the chat's visible message area. A card scrolled almost out
   of view used to be tapped at its full bounds, which could land on the header's call
   buttons or in the message box.

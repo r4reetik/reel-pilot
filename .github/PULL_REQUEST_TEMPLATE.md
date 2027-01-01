@@ -17,7 +17,7 @@ It becomes the squash-merge commit message. See CONTRIBUTING.md.
 
 ## Checklist
 
-- [ ] `./gradlew testDebugUnitTest lintDebug assembleDebug` passes locally
+- [ ] `./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease` passes locally
 - [ ] User-visible changes have an entry under **Unreleased** in `CHANGELOG.md`
 - [ ] No names, usernames, message text or raw screen dumps in code, fixtures, screenshots or this PR
 - [ ] Still no network access and no new permissions (or explained above why one is needed)

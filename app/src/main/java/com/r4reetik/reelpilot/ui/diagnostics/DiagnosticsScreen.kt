@@ -7,33 +7,21 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -41,12 +29,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -54,14 +39,18 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.r4reetik.reelpilot.BuildConfig
 import com.r4reetik.reelpilot.data.AppState
-import com.r4reetik.reelpilot.ui.ReelPilotWordmark
-import com.r4reetik.reelpilot.ui.theme.BrandPrimary
+import com.r4reetik.reelpilot.ui.components.LinkButton
+import com.r4reetik.reelpilot.ui.components.Section
+import com.r4reetik.reelpilot.ui.components.SignButton
+import com.r4reetik.reelpilot.ui.components.SubScreenHeader
+import com.r4reetik.reelpilot.ui.components.SwitchRow
+import com.r4reetik.reelpilot.ui.theme.PanelShape
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * Hidden diagnostics screen (Phase 6), reached by long-pressing the version label in
+ * Hidden diagnostics screen, reached by long-pressing the version label in
  * Settings — the deliberate gesture that keeps it out of the way in normal use while
  * remaining available on the installed (release) app for field maintenance.
  *
@@ -104,68 +93,46 @@ fun DiagnosticsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    ReelPilotWordmark()
-                    Text(
-                        text = "Diagnostics",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TextButton(onClick = onBack) { Text("Done") }
-            }
+            SubScreenHeader("Diagnostics", onBack)
 
-            DiagCard {
-                SectionTitle("Capture")
+            Section("Capture") {
                 SectionSubtitle(
                     "Tap, then switch to the Instagram screen you want to inspect " +
                         "within ${CAPTURE_DELAY_MS / 1000} seconds. Come back here to read " +
                         "the tree dump and matcher report below.",
                 )
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { captureAfterDelay(context) },
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Capture Instagram screen") }
-                }
+                SignButton(text = "Capture Instagram screen", onClick = { captureAfterDelay(context) })
             }
 
-            DumpCard(
+            DumpSection(
                 title = "Tree dump",
                 subtitle = "The live view hierarchy. Find the node Instagram renamed here.",
                 content = treeDump,
                 onCopy = { copyToClipboard(context, "Reel Pilot tree dump", it) },
             )
 
-            DumpCard(
+            DumpSection(
                 title = "Matcher report",
                 subtitle = "What detection makes of the captured screen.",
                 content = matcherReport,
                 onCopy = { copyToClipboard(context, "Reel Pilot matcher report", it) },
             )
 
-            DiagCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        SectionTitle("For a bug report")
-                        SectionSubtitle(
-                            "The captured screen's layout as XML, with every text and description " +
-                                "removed (only their lengths remain). Attach it to an " +
-                                "\u201cInstagram changed its layout\u201d issue.",
-                        )
-                    }
-                    treeXml?.let { xml ->
-                        TextButton(onClick = { copyToClipboard(context, "Reel Pilot layout capture", xml) }) { Text("Copy") }
-                    }
+            Section("For a bug report") {
+                SectionSubtitle(
+                    "The captured screen's layout as XML, with every text and description " +
+                        "removed (only their lengths remain). Attach it to an " +
+                        "\u201cInstagram changed its layout\u201d issue.",
+                )
+                treeXml?.let { xml ->
+                    LinkButton("Copy layout", { copyToClipboard(context, "Reel Pilot layout capture", xml) })
                 }
             }
 
-            DiagCard {
-                SectionTitle("Recent scans")
+            Section("Recent scans") {
                 SectionSubtitle("The latest detection events (newest at the bottom).")
                 Spacer(Modifier.height(12.dp))
                 if (recentScans.isEmpty()) {
@@ -181,125 +148,65 @@ fun DiagnosticsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
 
             if (BuildConfig.DEBUG) {
-                BoundingBoxCard()
+                BoundingBoxSection()
             }
-
-            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
 @Composable
-private fun BoundingBoxCard() {
+private fun BoundingBoxSection() {
     val enabled by AppState.debugBoundingBox.collectAsState()
-    DiagCard {
-        // The whole row is one switch for TalkBack, labelled by its title and subtitle.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = enabled,
-                    role = Role.Switch,
-                    onValueChange = { AppState.setDebugBoundingBox(it) },
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                SectionTitle("Bounding box (dev)")
-                SectionSubtitle(
-                    "While inside a thread, draw a box around the media the app " +
-                        "considers current (cursor, else anchor). Debug builds only.",
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Switch(
-                checked = enabled,
-                onCheckedChange = null,
-                colors = SwitchDefaults.colors(checkedTrackColor = BrandPrimary),
-            )
-        }
+    Section("Debug build") {
+        SwitchRow(
+            title = "Bounding box",
+            text = "While inside a thread, draw a box around the media the app " +
+                "considers current (cursor, else anchor).",
+            checked = enabled,
+            onCheckedChange = { AppState.setDebugBoundingBox(it) },
+        )
     }
 }
 
 @Composable
-private fun DumpCard(
+private fun DumpSection(
     title: String,
     subtitle: String,
     content: String?,
     onCopy: (String) -> Unit,
 ) {
-    DiagCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                SectionTitle(title)
-                SectionSubtitle(subtitle)
-            }
-            if (!content.isNullOrEmpty()) {
-                TextButton(onClick = { onCopy(content) }) { Text("Copy") }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
+    Section(title) {
+        SectionSubtitle(subtitle)
         if (content.isNullOrEmpty()) {
+            Spacer(Modifier.height(12.dp))
             SectionSubtitle("Nothing captured yet — use “Capture Instagram screen”.")
         } else {
+            LinkButton("Copy ${title.lowercase(Locale.US)}", { onCopy(content) })
             MonospaceBlock(text = content)
         }
     }
 }
 
 /**
- * A bounded, both-axis-scrollable monospace block (fixed height so it nests inside the page
- * scroll). Lines are laid out lazily — a tree dump can run to thousands of lines, far too
- * much for one Text.
+ * A monospace block that scrolls both ways, of a fixed height so it nests inside the page's own
+ * scroll. One Text holds it all: a whole Instagram screen is a few hundred lines.
  */
 @Composable
 private fun MonospaceBlock(text: String) {
-    val lines = remember(text) { text.lines() }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-    ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(280.dp)
-                .horizontalScroll(rememberScrollState()),
-            contentPadding = PaddingValues(12.dp),
-        ) {
-            items(lines) { line ->
-                Text(
-                    text = line,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    softWrap = false,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DiagCard(content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Column(Modifier.padding(20.dp), content = content)
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
+        fontFamily = FontFamily.Monospace,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+        softWrap = false,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(280.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant, PanelShape)
+            .verticalScroll(rememberScrollState())
+            .horizontalScroll(rememberScrollState())
+            .padding(12.dp),
     )
 }
 

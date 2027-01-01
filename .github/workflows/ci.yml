@@ -43,8 +43,9 @@ jobs:
           # Only main writes the cache; PRs and other branches read it.
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - name: Unit tests, lint, debug APK
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+      # The release build too: it's shrunk by R8 and has source files of its own (app/src/release).
+      - name: Unit tests, lint, debug and release builds
+        run: ./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease
 
       - name: Upload test and lint reports
         if: ${{ always() }}
@@ -70,7 +71,8 @@ jobs:
     name: Instrumented tests (emulator)
     # Slower (boots an emulator), so it runs for pushes to main and on demand, not for every
     # pull request update. These tests don't need Instagram: they check the installed app's
-    # permissions and accessibility config, and the AccessibilityNodeInfo adapter.
+    # permissions, accessibility config and startup code, the AccessibilityNodeInfo adapter and
+    # the control bar's arrows.
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45

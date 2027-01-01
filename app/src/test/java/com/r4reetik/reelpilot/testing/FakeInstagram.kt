@@ -74,7 +74,8 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
         override val height get() = LOAD_MORE_H
     }
 
-    enum class Opens { VIEWER, STORY, PROFILE }
+    /** OTHER_APP: a link that leaves Instagram, or the user switching apps just then. */
+    enum class Opens { VIEWER, STORY, PROFILE, OTHER_APP }
 
     sealed interface Screen
     data object Thread : Screen
@@ -82,6 +83,7 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
     data object Story : Screen
     data object Profile : Screen
     data object Inbox : Screen
+    data object OtherApp : Screen
 
     var title = "Pat"
     var group = false
@@ -128,6 +130,10 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
     var showCalls = 0
         private set
     var backs = 0
+        private set
+
+    /** Back presses that went to an app other than Instagram. */
+    var backsElsewhere = 0
         private set
 
     /** Taps that landed on a list still scrolling, which only stopped it. */
@@ -223,6 +229,7 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
         is Viewer -> viewerTree(s.share)
         Story -> storyTree()
         Profile, Inbox -> plainTree()
+        OtherApp -> TestNode(packageName = "com.example.other", bounds = SCREEN, windowId = 2)
     }
 
     override fun back(): Boolean {
@@ -234,6 +241,7 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
             }
             Thread -> screen = Inbox
             Inbox -> Unit
+            OtherApp -> backsElsewhere++
         }
         return true
     }
@@ -277,6 +285,7 @@ class FakeInstagram(private val clock: VirtualScheduler) : Device {
                 Opens.VIEWER -> Viewer(share).also { opened.add(share) }
                 Opens.STORY -> Story
                 Opens.PROFILE -> Profile
+                Opens.OTHER_APP -> OtherApp
             }
         }
         return true

@@ -13,7 +13,8 @@ capture a screen and turn it into a test when Instagram changes again.
   and [`MatcherFixtureTest`](../app/src/test/java/com/r4reetik/reelpilot/instagram/MatcherFixtureTest.kt)
   pins what Reel Pilot must read from each one.
 
-Last verified against **Instagram 458.0.0.58.163** (Android 17 emulator, 1344 × 2992).
+Last verified against **Instagram 460.0.0.45.74** (Android 17 emulator, 1344 × 2992, an account
+with the [new chat](#the-new-chat-in-testing)), 1 January 2027.
 
 ## Screens
 
@@ -27,7 +28,10 @@ Last verified against **Instagram 458.0.0.58.163** (Android 17 emulator, 1344 ×
 ## The chat
 
 ```text
-direct_thread_header                      chat header (Compose since 458: texts, no ids)
+direct_thread_header                      chat header
+ ├─ header_avatar > header_avatar …       one picture, or two for a group without its own photo
+ ├─ header_title                          the chat's name (458: Compose, texts without ids)
+ └─ header_subtitle
 message_list                              RecyclerView, newest message = row 0
  ├─ <row> (collectionItemInfo.rowIndex)
  │   └─ message_content
@@ -69,10 +73,13 @@ What Reel Pilot takes from it:
   without one (458 shows an empty "react" pill on the latest message) means no reaction.
 - **Group chats.** Any of these: reactor avatars on a pill (`reactors` / `reactor_avatar`),
   the group "seen by" stack (`seen_state_bubble_group_layout`), a sender-name row directly
-  in the list (`username`), or, before 458, three avatars in the header. A screen of a group
-  can show none of these, so the Navigator remembers a group once it has seen one.
-- **Chat title.** Before 458 it was `header_title`. In 458 the header is Compose and has no
-  ids, so Reel Pilot takes the first text inside `direct_thread_header`.
+  in the list (`username`), or two members' pictures in the header: two same-size images with
+  the avatar's id (`header_avatar`; `floating_header_avatar` in 458), one offset from the
+  other. One-to-one chats have one picture, which a frame or story ring may surround. A
+  group with its own photo can show none of these, so the Navigator remembers a group once
+  it has seen a tell.
+- **Chat title.** `header_title`. In 458 the header was Compose and had no id for it, so
+  Reel Pilot falls back to the first text inside `direct_thread_header`.
 - **Tappable area.** The list runs on under the composer bar, so the area Reel Pilot taps
   in is the list clamped between the header and the composer. A tap below it lands on the
   composer.
@@ -97,9 +104,9 @@ All of these were measured on a device. They're what the Navigator relies on:
 
 ### The new chat (in testing)
 
-Some accounts on 458 get a rebuilt chat (Instagram tests it per account: on the same build,
+Since 458 some accounts get a rebuilt chat (Instagram tests it per account: on the same build,
 other accounts keep the classic one). Header and composer are unchanged; the message list is
-Compose, so nothing in it has an id:
+Compose, so nothing in it has an id. It's the same in 460:
 
 ```text
 message_list_refresh_container
@@ -128,10 +135,10 @@ What Reel Pilot takes from it:
 - **Reactions.** An emoji in a clickable pill in the card's row. An empty button is the
   "react" button: no reaction.
 - **Group chats.** A pill that shows who reacted (an avatar beside the emoji: one-to-one
-  pills hold only the emoji), or a "seen by" row with two or more stacked avatars. The
-  header's `floating_header_avatar` ids are no tell: one-to-one chats have up to three.
-- **Tappable area.** The list runs on under the header as well as the composer; taps stay
-  between them.
+  pills hold only the emoji), a "seen by" row with two or more stacked avatars, or the two
+  header pictures, as in the classic chat.
+- **Tappable area.** The list runs on under the composer, and in 458 under the header too
+  (in 460 it starts below it); taps stay between them.
 
 How it moves, measured on the emulator:
 
@@ -196,7 +203,7 @@ needs it to give creators stable pseudonyms:
 ```sh
 adb shell am broadcast -a com.r4reetik.reelpilot.DEV_DUMP --es name thread_group -p com.r4reetik.reelpilot
 adb shell run-as com.r4reetik.reelpilot cat files/dumps/thread_group.xml > thread_group.raw.xml
-scripts/sanitize-dump.py thread_group.raw.xml -o app/src/test/resources/fixtures/ig459_thread_group.xml
+scripts/sanitize-dump.py thread_group.raw.xml -o app/src/test/resources/fixtures/ig461_thread_group.xml
 rm thread_group.raw.xml
 ```
 
@@ -242,6 +249,7 @@ list and log where it landed). Logs go to `adb logcat -s ReelPilot`.
 
 | Instagram | What changed | What Reel Pilot does |
 |---|---|---|
+| 460 | The chat's header has its view ids back (`header_title`, `header_avatar`…), and the message list starts below it. Nothing else Reel Pilot reads changed. | Reads the title by its id again, and tells a group by the two pictures in its header, on 458 as well. |
 | 458, some accounts | The whole message list became Compose inside `direct_thread_lazy_column_host`: no ids, no row numbers, no row jumps, spring-eased page scrolls. | Reads it by its structure (`ComposeChat`), tracks positions across its own scrolls, waits for scrolls to stop. |
 | 458 | The chat header became Compose: `header_title` and `header_avatar` are gone. Shared posts open in the clips viewer like reels. The inbox became Compose. Story replies are quoted inside `context_reply_context_message_container`. | Reads the title from the header's first text, detects groups by other signals, reads the viewer author from "Post by …" too, and skips quoted cards. |
 | Earlier builds (captured mid-2026) | View-based header with `header_title` / `header_avatar`. | The `legacy_*` fixtures keep these paths tested. They were taken with `uiautomator`, so they carry no row info: the Navigator then tracks positions, as in the new chat. |

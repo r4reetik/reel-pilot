@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand gradient stops — original, Instagram-inspired (NOT Instagram's own
-         assets). Used sparingly: primary CTAs and the launcher mark only.
-         The Compose design system mirrors these in ui/theme/Color.kt. -->
-    <color name="brand_purple">#6D2EF5</color>
-    <color name="brand_pink">#E3318E</color>
-    <color name="brand_orange">#FF9A3E</color>
+    <!-- Sign colours, from airport taxiway signs: black and yellow for "you are here",
+         yellow and black for "this way". Used by the launcher icon and the floating controls.
+         ui/theme/Color.kt has the same values for the Compose screens (PaletteContrastTest
+         checks that they match), and store/*.svg for the store graphics. -->
+    <color name="sign_yellow">#FFC61A</color>
+    <color name="sign_black">#17191B</color>
+    <!-- On sign_black: secondary marks, and an arrow with nothing further that way. -->
+    <color name="sign_grey">#B4BABE</color>
+    <color name="sign_grey_dim">#8A9196</color>
 
     <!-- Neutral surfaces used by the window theme (initial frame / splash). -->
     <color name="surface_light">#FFFFFFFF</color>
-    <color name="surface_dark">#FF101012</color>
+    <color name="surface_dark">#FF17191B</color>
 
 </resources>

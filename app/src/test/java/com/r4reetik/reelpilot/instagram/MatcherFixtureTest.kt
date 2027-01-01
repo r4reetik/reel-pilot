@@ -16,6 +16,7 @@ import org.junit.Test
  *  - `ig458_*` — Instagram 458 (Compose chat header, posts open in the clips viewer).
  *  - `ig458_compose_*` — the same build on an account in Instagram's test of a rebuilt chat,
  *    whose whole message list is drawn with Compose: no ids, no row numbers.
+ *  - `ig460_*` — Instagram 460, same account: the chat's header has its ids back.
  *  - `legacy_*` — an older build (View-based header with `header_title`), kept so the
  *    fallbacks stay covered.
  *
@@ -46,6 +47,10 @@ class MatcherFixtureTest {
             "ig458_thread_story_reply" to DmScreen.THREAD,
             "ig458_viewer_post" to DmScreen.VIEWER,
             "ig458_viewer_reel" to DmScreen.VIEWER,
+            "ig460_compose_group" to DmScreen.THREAD,
+            "ig460_compose_group_scrolled" to DmScreen.THREAD,
+            "ig460_inbox" to DmScreen.NONE,
+            "ig460_viewer_reel" to DmScreen.VIEWER,
             "legacy_dm_inbox" to DmScreen.NONE,
             "legacy_feed" to DmScreen.NONE,
             "legacy_reel_viewer" to DmScreen.VIEWER,
@@ -344,6 +349,43 @@ class MatcherFixtureTest {
         assertEquals(Bounds(0, 788, 1440, 1107), rows.first().bounds)
         assertEquals(rows, Matcher.rowSignatures(load("ig458_compose_thread")))
         assertNull(Matcher.rowSignatures(load("ig458_feed")))
+    }
+
+    // ---- Instagram 460 (Compose chat, View-based header with ids) ----------------------------
+
+    @Test
+    fun `460 - reads the chat below its header`() {
+        val root = load("ig460_compose_group")
+        assertEquals("[redacted]", Matcher.threadTitle(root))
+        assertEquals(Bounds(0, 327, 1344, 2722), Matcher.threadContentViewport(root))
+        val snap = Matcher.threadSnapshot(root, detectPosts = true)!!
+        assertEquals(listOf("REEL|creator1|"), snap.items.map { it.key })
+        assertEquals(Bounds(168, 585, 678, 1503), Matcher.tapTargetBounds(snap.items.single().match.node))
+        assertEquals(Bounds(168, 585, 678, 777), Matcher.cardLabelBounds(snap.items.single().match.node))
+        assertFalse(snap.canScrollNewer)
+        assertTrue(snap.canScrollOlder)
+    }
+
+    @Test
+    fun `460 - a card cut off by the header keeps its type but not its creator`() {
+        val snap = Matcher.threadSnapshot(load("ig460_compose_group_scrolled"), detectPosts = true)!!
+        assertEquals(listOf("REEL||", "REEL|creator1|"), snap.items.map { it.key })
+        assertEquals(listOf(Bounds(168, 327, 678, 661), Bounds(168, 1903, 678, 2821)), snap.items.map { it.match.bounds })
+        assertTrue(snap.canScrollNewer && snap.canScrollOlder)
+    }
+
+    @Test
+    fun `460 - a group is told by the two members' pictures in its header`() {
+        // No reactions or seen-by avatars among these messages: only the header tells.
+        val root = load("ig460_compose_group_scrolled")
+        assertFalse(ComposeChat.looksLikeGroup(Matcher.findThreadScrollable(root)!!))
+        assertTrue(Matcher.looksLikeGroupThread(root))
+        assertTrue(Matcher.looksLikeGroupThread(load("ig460_compose_group")))
+    }
+
+    @Test
+    fun `460 - the viewer reads as before`() {
+        assertEquals("creator1", Matcher.viewerAuthor(load("ig460_viewer_reel")))
     }
 
     @Test

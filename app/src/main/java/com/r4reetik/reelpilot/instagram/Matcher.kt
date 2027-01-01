@@ -3,6 +3,7 @@ package com.r4reetik.reelpilot.instagram
 import com.r4reetik.reelpilot.core.Bounds
 import com.r4reetik.reelpilot.core.UiNode
 import com.r4reetik.reelpilot.core.walk
+import kotlin.math.abs
 
 /**
  * Every Instagram-specific reading of the screen. The ids it keys off live in [IgIds];
@@ -112,13 +113,13 @@ object Matcher {
     // ---------------------------------------------------------------------------------
 
     /**
-     * The chat's name from its header, or null. Since v458 the header is drawn with Compose
-     * and the title has no id, so this takes the first text inside the header (the name sits
-     * above the username / "Active now" line); older builds expose it as `header_title`.
+     * The chat's name from its header, or null. Where the header is drawn with Compose (v458)
+     * the title has no id, so this takes the first text inside the header (the name sits
+     * above the username / "Active now" line); elsewhere it's `header_title`.
      */
     fun threadTitle(root: UiNode?): String? {
         root ?: return null
-        textOf(root, IgIds.HEADER_TITLE_LEGACY)?.let { return it }
+        textOf(root, IgIds.HEADER_TITLE)?.let { return it }
         val header = first(root, IgIds.THREAD_HEADER) ?: return null
         return header.walk(maxNodes = MAX_HEADER_NODES, maxDepth = MAX_HEADER_DEPTH)
             .mapNotNull { (node, _) -> node.text?.trim()?.takeUnless { it.isEmpty() } }
@@ -126,21 +127,37 @@ object Matcher {
     }
 
     /**
-     * Does the open chat look like a GROUP? True on any group tell (see [IgIds]). A screen of
-     * a group can show none of them (no reactions, no sender names in view), so callers
-     * should remember a positive answer per chat rather than trust a single negative.
+     * Does the open chat look like a GROUP? True on any group tell (see [IgIds]): two members'
+     * pictures in the header, or something in the messages that only a group has. A group
+     * with its own photo can show none of them on a given screen (no reactions, no sender
+     * names in view), so callers should remember a positive answer per chat rather than
+     * trust a single negative.
      */
     fun looksLikeGroupThread(root: UiNode?): Boolean {
         root ?: return false
+        if (hasTwoHeaderPictures(root)) return true
         // The Compose chat: by its structure (it has no ids).
         findThreadScrollable(root)?.takeIf(::isComposeList)?.let { return ComposeChat.looksLikeGroup(it) }
         if (has(root, IgIds.REACTORS) || has(root, IgIds.GROUP_SEEN)) return true
-        // Legacy (pre-v458) header: an outer avatar plus two stacked member avatars.
-        if (all(root, IgIds.HEADER_AVATAR_LEGACY).size >= 3) return true
         // A sender-name row sits directly in the message list. Cards can carry their own
         // `username` ids (e.g. a shared profile), so check where it is.
         val listIds = IgIds.MESSAGE_LIST.full
         return all(root, IgIds.SENDER_NAME).any { it.parent()?.viewId in listIds }
+    }
+
+    /**
+     * Two same-size pictures in the header, one offset from the other: two members of a group.
+     * (A one-to-one chat has one, which a frame or a story ring may surround.)
+     */
+    private fun hasTwoHeaderPictures(root: UiNode): Boolean {
+        val pictures = all(root, IgIds.HEADER_AVATAR).filter { it.className?.endsWith("ImageView") == true }.map { it.bounds() }
+        return pictures.indices.any { a ->
+            (a + 1 until pictures.size).any { b ->
+                val (p, q) = pictures[a] to pictures[b]
+                !p.isEmpty && abs(p.width - q.width) <= 4 && abs(p.height - q.height) <= 4 &&
+                    maxOf(abs(p.centerX - q.centerX), abs(p.centerY - q.centerY)) > p.width / 8
+            }
+        }
     }
 
     /**

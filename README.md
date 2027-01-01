@@ -57,15 +57,15 @@ Choose either control style, or both, in **Settings → Controls**.
 | | On-screen controls (default) | Volume keys |
 |---|---|---|
 | Start | A floating **play button** in a chat opens the bottom-most fully visible shared reel | Tap any shared reel yourself |
-| Next / previous | **‹ ›** on a floating pill (draggable, snaps to an edge) | **Volume Down** = next, **Volume Up** = previous |
-| Close | **✕** on the pill, or Instagram's back | Instagram's back |
+| Next / previous | **← →** on a floating bar (draggable, snaps to an edge) | **Volume Down** = next, **Volume Up** = previous |
+| Close | **✕** on the bar, or Instagram's back | Instagram's back |
 | Volume | Normal | **Hold** a volume key to change the volume as usual |
-| Feedback | The pill shows the reel's reaction; ‹ / › dim at the oldest / newest reel; a haptic tick per step | A haptic tick per step, a "reject" buzz at the newest / oldest reel |
+| Feedback | The bar shows the reel's reaction; ← / → turns grey and hits a stop at the oldest / newest reel; a haptic tick per step | A haptic tick per step, a "reject" buzz at the newest / oldest reel |
 
 - **Steps follow what you're watching**, even if you opened the reel by hand. They stop
   cleanly at the newest and oldest shared reel.
-- **Press twice to skip.** Presses made while a step is running aren't lost: › › goes
-  straight to the second reel, and › ‹ cancels out.
+- **Press twice to skip.** Presses made while a step is running aren't lost: → → goes
+  straight to the second reel, and → ← cancels out.
 - **Long chats.** Going back, Reel Pilot waits for Instagram to load older messages, and
   pages through history with instant jumps instead of animated scrolls.
 
@@ -76,7 +76,7 @@ Choose either control style, or both, in **Settings → Controls**.
 - **Unreacted only:** in one-to-one chats, skip what you've already reacted to. Group chats
   always include everything, since a reaction there could be anyone's. Finding the next
   unreacted reel can take a while; **✕** (or play again) stops the search.
-- **Opacity** of the floating button and pill.
+- **Opacity** of the floating play button and control bar.
 - **Privacy:** the disclosure, the privacy policy, and **withdraw consent**, which stops
   Reel Pilot immediately.
 
@@ -117,7 +117,7 @@ Everything runs in one process: an accessibility service scoped to `com.instagra
   delays.
 - **Drawing.** The controls are `TYPE_ACCESSIBILITY_OVERLAY` windows drawn by the service
   itself, so it needs no "draw over other apps" permission. You get the play button in a
-  chat, the pill in the viewer, and nothing elsewhere.
+  chat, the control bar in the viewer, and nothing elsewhere.
 
 ```text
 app/src/main/java/com/r4reetik/reelpilot/
@@ -125,10 +125,13 @@ app/src/main/java/com/r4reetik/reelpilot/
 ├─ instagram/   IgIds (every Instagram view id), Matcher (reads the     pure Kotlin
 │               screen), models, diagnostics
 ├─ nav/         Navigator (play / next / previous) behind small ports  pure Kotlin
-├─ service/     the AccessibilityService, A11yNode and the Android port implementations
-├─ overlay/     floating play button and pill (Views in overlay windows)
-├─ ui/          onboarding, settings, privacy, diagnostics (Jetpack Compose)
+├─ service/     the AccessibilityService; ScreenWatcher (when to show the controls) and
+│               VolumeKeys are pure Kotlin too; A11yNode and the other Android ports
+├─ overlay/     floating play button and control bar (Views in overlay windows)
+├─ ui/          onboarding, settings, privacy, diagnostics (Jetpack Compose); how it
+│               should look and why: docs/DESIGN.md
 └─ data/        settings and app state
+app/src/debug/  developer tools driven over adb; release builds have an empty stand-in
 ```
 
 `core/`, `instagram/` and `nav/` have no Android dependencies. The accessibility API sits
@@ -151,7 +154,7 @@ an unread chat marks it as seen.
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"   # macOS
 
 ./gradlew testDebugUnitTest      # JVM unit tests (fast, no device)
-./gradlew lintDebug              # Android lint; errors fail the build
+./gradlew lintRelease            # Android lint; errors fail the build
 ./gradlew assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew installDebug           # onto the connected device
 ./gradlew -q printVersion        # version from version.properties
@@ -171,13 +174,15 @@ commit style and pull requests.
   a chat that scrolls, animates, loads history, swallows taps and opens stories, on a
   virtual clock. Whole sessions of play / next / previous run in milliseconds,
   deterministically. Each test's step-by-step trace is written to `app/build/nav-traces/`.
-- Plus unit tests for the geometry, anchor and tap-placement math and the diagnostics dump.
+- Plus unit tests for the volume keys, when the controls show and hide, the geometry, anchor
+  and tap-placement math and the diagnostics dump.
 - **On the device** (`./gradlew connectedDebugAndroidTest`): the installed app has no
-  internet access, no dangerous permissions and the accessibility flags detection needs;
-  the `AccessibilityNodeInfo` adapter maps correctly.
+  internet access, no dangerous permissions and the accessibility flags detection needs, and
+  starts no library code it doesn't know about; the `AccessibilityNodeInfo` adapter maps
+  correctly; the control bar's arrows show and say when there's nothing further.
 
-CI runs `testDebugUnitTest lintDebug assembleDebug` on every push and pull request, and the
-on-device tests on an emulator for every push to `main`.
+CI runs `testDebugUnitTest lintRelease assembleDebug assembleRelease` on every push and pull
+request, and the on-device tests on an emulator for every push to `main`.
 
 ### When Instagram changes its layout
 

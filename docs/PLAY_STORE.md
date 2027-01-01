@@ -1,44 +1,34 @@
 # Publishing Reel Pilot on Google Play
 
-> **Not in use.** Reel Pilot is released on GitHub (and F-Droid, see [F-DROID.md](F-DROID.md)),
-> not on Google Play. This review is kept for if that changes. To go back to Play, the release
-> workflow would also need to build the bundle again (`bundleRelease`), and Play's upload key
-> could be the same as the GitHub release key, so the two kinds of install can update each other.
+What it takes to publish Reel Pilot on Google Play, and the exact answers for the Console's
+forms. Policies checked on 1 January 2027, build **2.0.0**.
 
-Pre-launch review, 15 October 2026, build **1.5**. Since then the version lives in
-`version.properties` and releases are cut with `scripts/release.sh` (see
-[RELEASING.md](RELEASING.md)); the checklist below still applies to every Play upload.
+**Verdict: the app is ready to upload.** Lint shows 0 errors, the release bundle builds, the app
+requests no permissions, and the disclosure, consent and Play's technical requirements are in
+place. What's left needs you:
 
-**Verdict: the build is ready to upload.** Lint shows 0 errors. The release bundle builds,
-is 16 KB-aligned and requests no permissions. A fresh install runs the disclosure and
-onboarding without crashes. What's left:
+- the two decisions in section 1;
+- a public address for the privacy policy;
+- the Play Console paperwork, including the accessibility declaration with a **video**, and a
+  **14-day closed test with 12 testers** if your developer account is a new personal one.
 
-- three decisions for you (below);
-- one real-phone check (volume keys);
-- Play Console paperwork, including a **14-day closed test** if your developer account is
-  new.
+Play is stricter than GitHub and F-Droid about apps like this one. Read the risks in
+[section 7](#7-risks-most-serious-first) before you start.
 
 ---
 
 ## 1. Decisions to make before the first upload
 
-1. **Brand colours (recommended: change them).** The icon, the play button and the in-app
-   accents use a purple → pink → orange gradient. `colors.xml` even calls it
-   "Instagram-inspired". Next to a play triangle and the word "Reel", a reviewer or Meta
-   could read it as implying a link to Instagram. That's Play's Impersonation policy and
-   Meta's brand rules. A distinct palette removes the risk. The colours live in a few
-   places, so it's a one-pass change:
-   - `res/values/colors.xml`
-   - `ui/theme/Color.kt`
-   - `drawable/ic_launcher_background.xml`
-   - `docs/privacy-policy.html`
-   - `store/*.svg` (then re-render the store graphics)
-2. **Package name `com.r4reetik.reelpilot` is permanent.** It appears in the Play URL
+1. **Package name `com.r4reetik.reelpilot` is permanent.** It appears in the Play URL
    (`play.google.com/store/apps/details?id=com.r4reetik.reelpilot`) and can never change
    after the first upload. Keep it only if you're happy with your handle in it.
-3. **Public version name.** Users see the `version` from `version.properties` (e.g. 1.6.0)
-   under *About this app*. The `versionCode` is derived from it (major × 10000 + minor × 100
-   + patch) and only ever grows.
+2. **Signing (recommended: give Play your release key).** Play re-signs every install with the
+   key it holds. When you create the app, the Console offers to generate a new one. Choose
+   **Use a different key** and upload the release key that already signs the GitHub APKs
+   instead. Then Play, GitHub and F-Droid installs are the same app and can update each
+   other, and one developer-verification registration covers all three. With a key generated
+   by Google, people have to uninstall to switch between them. This can't be changed after
+   the first release.
 
 ---
 
@@ -54,12 +44,12 @@ onboarding without crashes. What's left:
 | Short description | *Step through reels friends shared in your chats — next, previous, no scrolling.* | 79 of 80 characters |
 | Full description | Section 6 below | |
 | Category / tags | Tools | Pick tags in the Console |
-| Contact email | *you choose* | **Public.** Use an address you're happy to publish |
+| Contact email | *you choose* | **Public**, and Play requires one. Use an address you're happy to publish |
 | Privacy policy URL | *where you host `docs/privacy-policy.html`* | Public |
 | Developer name | *your Console name* | Public |
 | EU trader status (Digital Services Act) | *you declare it* | A trader's address, phone and email are shown to EU users; a non-trader gets a "not a trader" note on the listing |
 | Requires Android | 13 and up (`minSdk 33`) | Older phones can't install it |
-| Download size | ≈ 1.8 MB | |
+| Download size | ≈ 1.5 MB | |
 | App permissions | **None** | The accessibility binding belongs to the system, not the app |
 | Data safety | "No data collected", "No data shared" | Section 5 |
 | Content rating | Expected Everyone / PEGI 3 | From the questionnaire |
@@ -70,73 +60,42 @@ onboarding without crashes. What's left:
 
 ---
 
-## 3. What this pre-launch pass changed
+## 3. How the app meets Play's rules
 
-**Policy and privacy**
-
-- **Diagnostics hides chat contents in release builds.** The hidden maintenance screen
-  used to dump up to 40 characters of every piece of on-screen text (your DMs) and let you
-  copy it. Using accessibility data that way isn't covered by the disclosure. Release builds
-  now show text only as its length. View-ids, classes and bounds, which are all a fix needs,
-  are unchanged.
-- **Nothing leaves the phone, backups included.** Android's cloud backup and the transfer
-  to a new phone are both off, so the privacy policy's "nothing leaves your phone" is
-  literally true. A new phone also re-shows the disclosure before anything is read.
-- **Better presence in Android's Accessibility settings.** The app now has a one-line
-  summary there, and a **Settings** link into the app.
-- **Screen-reader labels** on the play button, ‹, ›, ✕ and the reaction slot. TalkBack
-  activates the play button the same way a tap does.
-
-**Performance (battery)**
-
-- **Adaptive background check.** The check that decides where you are (chat, reel, or
-  elsewhere) used to ask Instagram 4 questions every 150 ms while you were in DMs, about
-  27 calls a second while you watched a reel.
-- It now runs every 150 ms only right after a screen change, and every 450 ms once
-  settled. A steady screen is re-confirmed with 1–2 lookups.
-- Measured on the emulator: about 2 checks a second instead of about 7, and roughly 5×
-  fewer calls into Instagram.
-- Screen changes still register immediately: the button replaces the pill 0.5 s after Back.
-
-**User experience**
-
-- **Play with no shared reel on screen** now finds the most recent one above, instead of
-  buzzing and doing nothing.
-- **Tapping play again while it's searching** stops the search.
-
-**Cleanup**
-
-- Removed the stock Android-robot icon bitmaps (never shown on Android 13+), plus unused
-  template strings and colours.
-- Lint: 0 errors. The remaining warnings are style suggestions and newer library versions.
+| Rule | How |
+|---|---|
+| **Target API level.** New apps and updates must target API 36 since 31 August 2026 | `targetSdk 36` |
+| **AccessibilityService, disclosure.** Apps that aren't accessibility tools need a prominent disclosure inside the app, in its normal flow, that says what is accessed and why | The first onboarding screen, before the user is sent to Android's settings (`ui/privacy/Disclosure.kt`). Android's own description page says the same (`accessibility_service_description`) |
+| **AccessibilityService, consent.** An affirmative action; leaving the screen is not consent | **Agree** / **No thanks**. Until Agree the service ignores every event, reads nothing and draws nothing. Consent can be withdrawn in Settings → Privacy |
+| **AccessibilityService, automation.** Apps may not plan and carry out actions on their own; fixed, rule-based steps the user asks for are allowed | One press, one step: the next or previous shared reel. Nothing runs on a timer, and there's no AI |
+| **AccessibilityService, tool flag.** `isAccessibilityTool` is only for apps made for people with disabilities | Not set |
+| **Privacy policy** in the Console and inside the app | `docs/privacy-policy.html`, and Settings → Privacy in the app |
+| **Data safety** | No data leaves the phone: no internet permission, no backup, no device transfer. Diagnostics hides all text from Instagram |
+| **16 KB memory pages** | Nothing to align: release builds contain no native code |
+| **Least access** | The service only receives events from `com.instagram.android`, and sees key presses only while the volume-key option is on |
 
 ---
 
 ## 4. The checklist
 
 ### Before you build the upload
-- [ ] Make the three decisions in section 1.
-- [ ] **Test the release on your phone.** Run play, ‹ and ›, ✕, "Unreacted only" in a one-to-one
-      chat, and a group chat. Also test **volume keys**: Settings → Volume keys on, then in
-      a shared reel try Volume Down, Volume Up, and holding a key. The emulator can't
-      produce real key presses. If volume keys don't work, switch that toggle off for v1
-      rather than ship it broken.
-- [ ] Put your contact email into `docs/privacy-policy.html` (replace
-      `[your contact email]`). Host it at a public URL, such as GitHub Pages.
-- [ ] Create the upload key, and back up the `.jks` file and its passwords somewhere safe:
-      ```
-      keytool -genkeypair -v -keystore ~/keys/reel-pilot-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
-      ```
-- [ ] `cp keystore.properties.example keystore.properties`, then fill it in. The file is
-      git-ignored. (For CI-built releases, store the key as GitHub Actions secrets instead;
-      see [RELEASING.md](RELEASING.md).)
-- [ ] Build the bundle with `./gradlew :app:bundleRelease`, or take the `.aab` from the
-      GitHub Release that `scripts/release.sh` triggers. Locally the output is
-      `app/build/outputs/bundle/release/app-release.aab`. Check it's signed with
-      `keytool -printcert -jarfile app-release.aab`.
+- [ ] Make the decisions in section 1.
+- [ ] **Test the release on your phone.** Run play, ← and →, ✕, "Unreacted only" in a one-to-one
+      chat, and a group chat. Also turn on **volume keys** and, in a shared reel, try Volume
+      Down, Volume Up, and holding a key (it should change the volume).
+- [ ] Publish `docs/privacy-policy.html` at a public address, e.g. with GitHub Pages (repository
+      Settings → Pages → deploy from `main`, folder `/docs`): it's then at
+      `https://r4reetik.github.io/reel-pilot/privacy-policy.html`.
+- [ ] Release the version with `scripts/release.sh` (see [RELEASING.md](RELEASING.md)), then
+      download the **play-bundle** artifact from that run of the Release workflow (Actions →
+      Release → the run → Artifacts). It holds `app-release.aab`, signed with the release key,
+      and `mapping.txt`. Only stable versions have one: a pre-release shares its versionCode
+      with the final release, and Play accepts each versionCode once.
 
 ### Play Console account
-- [ ] Developer account and identity verification completed.
+- [ ] Developer account and identity verification completed. The package name and its key are
+      registered for Android's developer verification when you create the app, which also
+      covers the GitHub and F-Droid installs if Play holds the same key (section 1).
 - [ ] Declare your **EU trader status** (Digital Services Act). It decides which of your
       contact details EU users see (see section 2).
 - [ ] **Personal account created after 13 Nov 2023:** production access needs a
@@ -169,7 +128,7 @@ onboarding without crashes. What's left:
       Play and check:
       - onboarding **skips** "Allow restricted settings" (only sideloaded installs see it);
       - everything works with the Play-signed build.
-      Uninstall your sideloaded copy first: the signatures differ.
+      If Play holds a different key than your GitHub APKs, uninstall the sideloaded copy first.
 - [ ] Closed test: 12+ testers for 14 days, then apply for production.
 - [ ] Production: choose countries and start a **staged rollout** (e.g. 20%).
 - [ ] Read the **pre-launch report**. Its robot can open the onboarding but can't switch on
@@ -200,7 +159,7 @@ onboarding without crashes. What's left:
   > Instagram installed and signed in to any account that has a direct-message chat where
   > someone shared at least two reels. Open Reel Pilot, tap Agree, enable it in
   > Accessibility settings, open that chat in Instagram and tap the floating play button;
-  > use ‹ › on the pill to step between reels. The demo video in the Accessibility
+  > use ← → on the bar to step between reels. The demo video in the Accessibility
   > declaration shows the full flow.
 
 **Content rating (IARC)**
@@ -235,8 +194,8 @@ onboarding without crashes. What's left:
   2. Tap **No thanks**: the "stays inactive" message. Open Instagram: no controls appear.
   3. Back in the app: **Agree**, then **Open Accessibility settings**, and switch Reel
      Pilot on.
-  4. Instagram, a chat, the **play button**: the reel opens. Tap **›** and **‹** on the
-     pill.
+  4. Instagram, a chat, the **play button**: the reel opens. Tap **→** and **←** on the
+     bar.
   5. Reel Pilot → Settings → **Privacy**: show the disclosure again, then **Withdraw
      consent**. In Instagram again, the controls are gone.
 
@@ -253,17 +212,22 @@ onboarding without crashes. What's left:
   >
   > • Open a reel from any chat, then step to the next or previous one people shared with
   >   you — each opens full screen.
-  > • Two control styles: a small floating button and pill you can drag anywhere, or your
+  > • Two control styles: a small floating button and bar you can drag anywhere, or your
   >   volume keys with nothing drawn on screen.
-  > • Tap › twice to skip ahead; the arrows dim when you reach the newest or oldest reel.
+  > • Tap → twice to skip ahead; an arrow turns grey when you reach the newest or oldest reel.
   > • "Unreacted only": in one-to-one chats, step through just the reels you haven't reacted to yet.
+  > • Posts too, if you like: turn on "Detect posts" to step through shared posts as well.
   > • Only reels shared with you — ones you sent, quoted replies and story reactions are skipped.
   > • Shows the reaction you left on each reel.
   >
   > Private by design: Reel Pilot has no internet access, collects no data, and has no ads
-  > or analytics. It uses Android's Accessibility service only inside the Instagram app,
-  > only to find shared reels and open the one you ask for, and only when you press a
-  > control.
+  > or analytics.
+  >
+  > How it uses the AccessibilityService API: Reel Pilot needs Android's Accessibility service
+  > to read the open Instagram chat (which reels and posts were shared with you, and any
+  > reaction on them) and, when you press a control, to tap and scroll so Instagram opens the
+  > next or previous one. It works only inside the Instagram app, asks for your consent
+  > first, and nothing it reads is stored or leaves your phone.
   >
   > Works with the Instagram app. Not affiliated with Instagram or Meta.
 
@@ -281,14 +245,18 @@ onboarding without crashes. What's left:
    - Google's Device and Network Abuse policy covers breaking another service's terms, so
      **if Meta complains, Google can remove the app**.
    - Mitigations already in place: no network, no data storage, no likes, follows or
-     messages, user-triggered only, and no Instagram branding (see decision 1).
+     messages, user-triggered only, and no Instagram branding.
 2. **Accessibility declaration rejected.** This usually comes down to a weak disclosure or
    video. The disclosure is policy-shaped, so record the video exactly as scripted above.
-3. **Trademark / impersonation.** See decision 1 (colours). The listing copy already
-   follows the rules.
+3. **Trademark / impersonation.** The app says it isn't affiliated with Instagram or Meta, uses
+   none of their artwork, and has its own look (black and yellow signs, see [DESIGN.md](DESIGN.md);
+   before 2.0.0 the colours were close to Instagram's gradient). Keep it that way in new
+   graphics. The name still contains "Reel", and the listing copy already follows the rules.
 4. **Instagram UI changes.** An update can rename the view-ids Reel Pilot relies on.
    Fixing one is usually a one-line change in `IgIds.kt` (see [INSTAGRAM_UI.md](INSTAGRAM_UI.md)), but expect to ship occasional updates.
 5. **Android 17 Advanced Protection.** Phones with it turned on allow only dedicated
    assistive apps to use Accessibility. Onboarding explains this.
-6. **Target SDK.** 36 meets Play's requirement until **31 Aug 2027**. Then it has to be 37:
-   test Android 17's behaviour changes and bump `targetSdk`.
+6. **Target SDK.** Play usually raises the required level every 31 August, so expect to need 37
+   by **31 August 2027**. Before raising `targetSdk`, test holding a volume key on Android 17:
+   it restricts changing the volume from the background, more strictly for apps that target
+   it. (With target 36 it works on Android 17.)

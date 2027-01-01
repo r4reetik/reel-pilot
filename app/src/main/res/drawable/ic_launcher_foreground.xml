@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Reel Pilot foreground mark: a stylized white "play" triangle, centered within
-  the adaptive-icon safe zone. Original geometry — not Instagram's glyph.
-  Rounded corners come from the round stroke join. Doubles as the monochrome icon.
+  Reel Pilot's mark, set out like a taxiway sign array: the black panel is where you are (the
+  reel that's playing), the yellow ones on either side point to the previous and the next.
+  Original geometry; the arrows use the outline in ui/theme/SignArrow.kt.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -10,10 +10,15 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFFFF"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="7"
-        android:strokeLineJoin="round"
-        android:strokeLineCap="round"
-        android:pathData="M44,38 L44,70 L74,54 Z" />
+        android:fillColor="@color/sign_black"
+        android:pathData="M41.5,0h25v108h-25z" />
+    <path
+        android:fillColor="@color/sign_yellow"
+        android:pathData="M48.5,43.5 L48.5,64.5 L62.5,54 Z" />
+    <path
+        android:fillColor="@color/sign_black"
+        android:pathData="M37.50,52.27 L26.28,52.27 L30.19,48.25 L25.94,48.25 L20.50,54 L25.94,59.75 L30.19,59.75 L26.28,55.73 L37.50,55.73 Z" />
+    <path
+        android:fillColor="@color/sign_black"
+        android:pathData="M70.50,52.27 L81.72,52.27 L77.81,48.25 L82.06,48.25 L87.50,54 L82.06,59.75 L77.81,59.75 L81.72,55.73 L70.50,55.73 Z" />
 </vector>

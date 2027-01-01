@@ -2,12 +2,9 @@ package com.r4reetik.reelpilot.overlay
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.CornerPathEffect
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Shader
 import android.os.SystemClock
 import android.view.View
 import android.widget.Button
@@ -15,10 +12,10 @@ import androidx.core.content.ContextCompat
 import com.r4reetik.reelpilot.R
 
 /**
- * The draggable floating play button (plain Android View — not Compose): a circular
- * brand-gradient disc with a white "play" triangle, and a spinning ring while a play is
- * still searching ([setBusy]). Drag/tap handling lives in [OverlayController] (which owns
- * the window position); this view just draws itself.
+ * The draggable floating play button (plain Android View — not Compose): a yellow sign panel
+ * with a black "play" triangle, and a spinning ring while a play is still searching
+ * ([setBusy]). Drag/tap handling lives in [OverlayController] (which owns the window
+ * position); this view just draws itself.
  */
 class FloatingButtonView(context: Context) : View(context) {
 
@@ -29,31 +26,29 @@ class FloatingButtonView(context: Context) : View(context) {
         contentDescription = context.getString(R.string.cd_play)
     }
 
-    private val gradientColors = intArrayOf(
-        ContextCompat.getColor(context, R.color.brand_purple),
-        ContextCompat.getColor(context, R.color.brand_pink),
-        ContextCompat.getColor(context, R.color.brand_orange),
-    )
-
-    private val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x33000000
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.sign_yellow)
+        style = Paint.Style.FILL
+    }
+    private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.sign_black)
         style = Paint.Style.FILL
     }
 
-    // The rounded triangle is baked into [trianglePath] once per size (see onSizeChanged),
-    // so drawing it is a plain fill — no CornerPathEffect evaluated every frame.
-    private val trianglePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFFFFFFF.toInt()
-        style = Paint.Style.FILL
+    // The black edge is what makes the panel stand out on a light chat; on a dark one the
+    // yellow does. Between them the button shows on any background.
+    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.sign_black)
+        style = Paint.Style.STROKE
+        strokeWidth = 2f * density
     }
-    private val trianglePath = Path()
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFFFFFFF.toInt()
+        color = ContextCompat.getColor(context, R.color.sign_black)
         style = Paint.Style.STROKE
         strokeWidth = 3f * density
-        strokeCap = Paint.Cap.ROUND
     }
+    private val panel = RectF()
+    private val trianglePath = Path()
     private val ringBounds = RectF()
 
     var isBusy = false
@@ -77,36 +72,31 @@ class FloatingButtonView(context: Context) : View(context) {
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        discPaint.shader = LinearGradient(
-            0f, 0f, w.toFloat(), h.toFloat(),
-            gradientColors, null, Shader.TileMode.CLAMP,
-        )
-        // Right-pointing play triangle, slightly right of center for optical balance.
-        val sharp = Path().apply {
-            moveTo(w * 0.40f, h * 0.32f)
-            lineTo(w * 0.40f, h * 0.68f)
-            lineTo(w * 0.70f, h * 0.50f)
-            close()
-        }
-        // Round its corners once: getFillPath applies the path effect to produce the final
-        // outline, which onDraw then fills as-is.
-        val rounder = Paint().apply {
-            style = Paint.Style.FILL
-            pathEffect = CornerPathEffect(TRIANGLE_CORNER_DP * density)
-        }
-        trianglePath.reset()
-        rounder.getFillPath(sharp, trianglePath)
+        val inset = edgePaint.strokeWidth / 2f
+        panel.set(inset, inset, w - inset, h - inset)
+    }
+
+    /** The play triangle; smaller while the ring runs around it. */
+    private fun setTriangle(scale: Float) {
+        val cx = width / 2f
+        val cy = height / 2f
+        trianglePath.rewind()
+        trianglePath.moveTo(cx - width * 0.14f * scale, cy - height * 0.22f * scale)
+        trianglePath.lineTo(cx - width * 0.14f * scale, cy + height * 0.22f * scale)
+        trianglePath.lineTo(cx + width * 0.23f * scale, cy)
+        trianglePath.close()
     }
 
     override fun onDraw(canvas: Canvas) {
-        val cx = width / 2f
-        val cy = height / 2f
-        val radius = minOf(width, height) / 2f - 2f
-        canvas.drawCircle(cx, cy + 2f, radius, shadowPaint)
-        canvas.drawCircle(cx, cy, radius, discPaint)
-        canvas.drawPath(trianglePath, trianglePaint)
+        val corner = CORNER_DP * density
+        canvas.drawRoundRect(panel, corner, corner, fillPaint)
+        canvas.drawRoundRect(panel, corner, corner, edgePaint)
+        setTriangle(if (isBusy) 0.6f else 1f)
+        canvas.drawPath(trianglePath, markPaint)
         if (isBusy) {
-            val r = radius - ringPaint.strokeWidth * 1.5f
+            val cx = width / 2f
+            val cy = height / 2f
+            val r = width * 0.34f
             // Time-based angle, so a ~30 fps redraw is enough and keeps the overlay cheap
             // over playing video.
             val angle = (SystemClock.uptimeMillis() % RING_PERIOD_MS) * 360f / RING_PERIOD_MS
@@ -117,11 +107,11 @@ class FloatingButtonView(context: Context) : View(context) {
     }
 
     companion object {
-        /** The play button's diameter; [OverlayController] sizes and clamps the window with it. */
+        /** The play button's width and height; [OverlayController] sizes and clamps the window with it. */
         const val SIZE_DP = 56
 
         private const val RING_PERIOD_MS = 900L
-        private const val TRIANGLE_CORNER_DP = 2f
+        private const val CORNER_DP = 8f
     }
 }
 

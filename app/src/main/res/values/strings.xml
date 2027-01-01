@@ -11,10 +11,13 @@
     <string name="cd_play">Play the shared reel on screen</string>
     <!-- The play button while a play is still searching: tapping it then stops the search. -->
     <string name="cd_cancel_search">Cancel search</string>
-    <!-- The pill's reaction slot while it shows a spinner. -->
+    <!-- The control bar's reaction slot while it shows a spinner. -->
     <string name="cd_loading">Loading</string>
     <string name="cd_previous">Previous shared reel</string>
     <string name="cd_next">Next shared reel</string>
+    <!-- Said after the label when nothing further that way is known. -->
+    <string name="state_oldest">No older one found</string>
+    <string name="state_newest">No newer one found</string>
     <string name="cd_close">Close the reel</string>
     <string name="cd_reaction">Your reaction: %1$s</string>
     <string name="cd_reacted">Reacted</string>

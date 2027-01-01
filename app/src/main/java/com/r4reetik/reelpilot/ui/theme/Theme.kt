@@ -1,41 +1,79 @@
 package com.r4reetik.reelpilot.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-private val LightColors = lightColorScheme(
-    primary = BrandPinkText, // text-safe shade of BrandPink on light surfaces
-    onPrimary = SurfaceLight,
-    background = BackgroundLight,
-    onBackground = OnSurfaceLight,
-    surface = SurfaceLight,
-    onSurface = OnSurfaceLight,
-    surfaceVariant = BackgroundLight,
-    onSurfaceVariant = OnSurfaceVariantLight,
-    outline = OutlineLight,
+// How the sign colours map to Material's roles:
+//   primary / onPrimary                    a control that is on (switch, slider)
+//   primaryContainer / onPrimaryContainer  a yellow "this way" panel, the same in both themes
+//   error / onError                        a red "stop" panel
+//   outline                                the edge of a control; outlineVariant: a row line
+// Every container role is set, so none of Material's default purple tints can show through.
+internal val LightColors: ColorScheme = lightColorScheme(
+    primary = SignBlack,
+    onPrimary = SignYellow,
+    primaryContainer = SignYellow,
+    onPrimaryContainer = SignBlack,
+    secondary = TextSecondaryLight,
+    onSecondary = SignWhite,
+    secondaryContainer = BlockLight,
+    onSecondaryContainer = TextLight,
+    tertiary = TextSecondaryLight,
+    onTertiary = SignWhite,
+    tertiaryContainer = BlockLight,
+    onTertiaryContainer = TextLight,
+    background = PageLight,
+    onBackground = TextLight,
+    surface = PageLight,
+    onSurface = TextLight,
+    surfaceVariant = BlockLight,
+    onSurfaceVariant = TextSecondaryLight,
+    surfaceContainerLowest = PageLight,
+    surfaceContainerLow = PageLight,
+    surfaceContainer = BlockLight,
+    surfaceContainerHigh = BlockLight,
+    surfaceContainerHighest = BlockLight,
+    outline = ControlLight,
+    outlineVariant = RuleLight,
+    error = SignRed,
+    onError = SignWhite,
 )
 
-private val DarkColors = darkColorScheme(
-    primary = BrandPrimary,
-    onPrimary = SurfaceLight,
-    background = BackgroundDark,
-    onBackground = OnSurfaceDark,
-    surface = SurfaceDark,
-    onSurface = OnSurfaceDark,
-    surfaceVariant = SurfaceDark,
-    onSurfaceVariant = OnSurfaceVariantDark,
-    outline = OutlineDark,
+internal val DarkColors: ColorScheme = darkColorScheme(
+    primary = SignYellow,
+    onPrimary = SignBlack,
+    primaryContainer = SignYellow,
+    onPrimaryContainer = SignBlack,
+    secondary = TextSecondaryDark,
+    onSecondary = SignBlack,
+    secondaryContainer = BlockDark,
+    onSecondaryContainer = TextDark,
+    tertiary = TextSecondaryDark,
+    onTertiary = SignBlack,
+    tertiaryContainer = BlockDark,
+    onTertiaryContainer = TextDark,
+    background = PageDark,
+    onBackground = TextDark,
+    surface = PageDark,
+    onSurface = TextDark,
+    surfaceVariant = BlockDark,
+    onSurfaceVariant = TextSecondaryDark,
+    surfaceContainerLowest = PageDark,
+    surfaceContainerLow = PageDark,
+    surfaceContainer = BlockDark,
+    surfaceContainerHigh = BlockDark,
+    surfaceContainerHighest = BlockDark,
+    outline = ControlDark,
+    outlineVariant = RuleDark,
+    error = SignRed,
+    onError = SignWhite,
 )
 
-/**
- * App-wide Compose theme. Light-first (clean, Instagram-inspired) with a dark
- * variant that follows the system. Wires the brand palette, typography, and the
- * large-rounded shape set. The gradient is intentionally NOT part of the color
- * scheme — it lives only in [ReelPilotGradient].
- */
+/** App-wide Compose theme: follows the system's light or dark setting. */
 @Composable
 fun ReelPilotTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

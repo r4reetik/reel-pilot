@@ -59,6 +59,26 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
         </service>
+
+        <!--
+          Compose brings EmojiCompat, which looks for a downloadable emoji font each time the
+          app starts. Android 13 and up has every emoji this app shows, so don't start it, nor
+          the process-lifecycle helper that only EmojiCompat uses. (MissingClass: lint doesn't see
+          the class, which AndroidX brings at run time only.)
+        -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:ignore="MissingClass"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+            <meta-data
+                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+                tools:node="remove" />
+        </provider>
     </application>
 
 </manifest>

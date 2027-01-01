@@ -40,15 +40,16 @@ import kotlinx.coroutines.launch
  *
  * ── Flicker-free design ────────────────────────────────────────────────────────
  * The window is created ONCE (lazily, the first time we enter a DM context) and both
- * the play button and the control pill are attached to it up front. Everything after
+ * the play button and the control bar are attached to it up front. Everything after
  * that is a cheap [View] visibility toggle plus a single [WindowManager.updateViewLayout]
  * — we NEVER add/remove the window or swap child views. That removes the two flash
  * sources: window teardown/rebuild on hide/show, and child add/remove on mode change.
- * The window is only truly removed on [destroy] (service teardown).
+ * The window is only truly removed on [destroy] (service teardown), and rebuilt when the
+ * display's density changes.
  *
  * The mode is driven directly by [AppState.dmContext] — NOT by tapping:
  *  - [DmContext.THREAD] → the PLAY BUTTON (tap plays the on-screen reel/post).
- *  - [DmContext.VIEWER] → the control PILL (next / prev / close).
+ *  - [DmContext.VIEWER] → the CONTROL BAR (next / prev / close).
  *  - [DmContext.NONE]   → hidden (container GONE; window kept for instant re-show).
  *
  * ── Opacity ────────────────────────────────────────────────────────────────────
@@ -70,24 +71,32 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     private val ctx: Context = service
     private val windowManager = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
-    private val density = ctx.resources.displayMetrics.density
-    private val touchSlop = ViewConfiguration.get(ctx).scaledTouchSlop
 
-    private val edgeInset = (8 * density).toInt()
-    private val topInset = (44 * density).toInt()
-    private val bottomInset = (56 * density).toInt()
-    private val buttonSizePx = (FloatingButtonView.SIZE_DP * density).toInt()
+    // Sizes in px, for the display's current density (the user can change it: "Display size").
+    private var densityDpi = 0
+    private var touchSlop = 0
+    private var edgeInset = 0
+    private var topInset = 0
+    private var bottomInset = 0
+    private var buttonSizePx = 0
 
-    private enum class Mode { BUTTON, PILL }
+    private fun measureSizes() {
+        val metrics = ctx.resources.displayMetrics
+        densityDpi = metrics.densityDpi
+        touchSlop = ViewConfiguration.get(ctx).scaledTouchSlop
+        edgeInset = (8 * metrics.density).toInt()
+        topInset = (44 * metrics.density).toInt()
+        bottomInset = (56 * metrics.density).toInt()
+        buttonSizePx = (FloatingButtonView.SIZE_DP * metrics.density).toInt()
+    }
+
+    private enum class Mode { BUTTON, BAR }
 
     private var container: FrameLayout? = null
     private var buttonView: FloatingButtonView? = null
-    private var pillView: PillView? = null
+    private var barView: ControlBarView? = null
     private var params: WindowManager.LayoutParams? = null
     private var mode = Mode.BUTTON
-
-    // Dev-only bounding-box overlay (separate full-screen, non-touchable window).
-    private var debugBoxView: DebugBoxView? = null
 
     // Resting position (source of truth for both controls): which edge, and the top of the
     // control as a fraction of the screen height. Loaded from prefs when the window is made.
@@ -97,8 +106,8 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     // The running edge-snap animation, if any (cancelled by a new drag/snap/render/destroy).
     private var snapAnimator: ValueAnimator? = null
 
-    // Current item state to apply to the pill: its reaction, and whether anything newer /
-    // older exists (dims the chevrons at the ends).
+    // Current item state to apply to the bar: its reaction, and whether anything newer /
+    // older exists (marks the arrows at the ends).
     private var reaction: Reaction = Reaction.None
     private var hasNewer = true
     private var hasOlder = true
@@ -110,20 +119,28 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
 
     /** Control hooks wired by the service to the Navigator / service (default no-op). */
     var onPlayPressed: () -> Unit = {}      // play button (in thread) → open the anchor
-    var onForwardPressed: () -> Unit = {}   // pill next (in viewer)
-    var onBackwardPressed: () -> Unit = {}  // pill prev (in viewer)
-    var onClosePressed: () -> Boolean = { false } // pill ✕ (in viewer) → exit fullscreen; false if ignored
+    var onForwardPressed: () -> Unit = {}   // bar next (in viewer)
+    var onBackwardPressed: () -> Unit = {}  // bar prev (in viewer)
+    var onClosePressed: () -> Boolean = { false } // bar ✕ (in viewer) → exit fullscreen; false if ignored
 
     private val alphaListener: () -> Unit = { applyWindowAlpha() }
     private val controlsListener: () -> Unit = { applyContext(AppState.dmContext.value) }
 
     // The screen size may have changed (rotation, fold/unfold, resolution): re-place the
     // visible control from its stored edge + fraction. Posted so the new window metrics
-    // have settled; a hidden window is re-placed by render() when it's next shown.
+    // have settled; a hidden window is re-placed by render() when it's next shown. Views are
+    // built for one density, so a new one needs a new window.
     private val configCallbacks = object : ComponentCallbacks {
         override fun onConfigurationChanged(newConfig: Configuration) {
             container?.post {
-                if (container?.isVisible == true) render(mode)
+                if (container == null) return@post
+                if (ctx.resources.displayMetrics.densityDpi != densityDpi) {
+                    removeWindow()
+                    applyContext(AppState.dmContext.value)
+                    updateSpinner()
+                } else if (container?.isVisible == true) {
+                    render(mode)
+                }
             }
         }
 
@@ -150,7 +167,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         when (context) {
             DmContext.NONE -> hide()
             DmContext.THREAD -> show(Mode.BUTTON)
-            DmContext.VIEWER -> show(Mode.PILL)
+            DmContext.VIEWER -> show(Mode.BAR)
         }
     }
 
@@ -159,18 +176,21 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         prefs.removeAlphaChangeListener(alphaListener)
         prefs.removeControlsChangeListener(controlsListener)
         ctx.unregisterComponentCallbacks(configCallbacks)
+        removeWindow()
+        anchorView?.let { bestEffort { windowManager.removeView(it) } }
+        anchorView = null
+        scope.cancel()
+    }
+
+    private fun removeWindow() {
         snapAnimator?.cancel()
         snapAnimator = null
         container?.removeCallbacks(showSpinner)
-        setDebugBox(null)
-        anchorView?.let { bestEffort { windowManager.removeView(it) } }
-        anchorView = null
         container?.let { bestEffort { windowManager.removeView(it) } }
         container = null
         buttonView = null
-        pillView = null
+        barView = null
         params = null
-        scope.cancel()
     }
 
     // ---------------------------------------------------------------------------
@@ -184,7 +204,6 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     }
 
     private fun hide() {
-        setDebugBox(null)
         val frame = container ?: return
         if (frame.isVisible) {
             frame.isVisible = false
@@ -193,21 +212,22 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     }
 
     /**
-     * Lazily build the window with BOTH controls attached (button visible, pill gone). The
+     * Lazily build the window with BOTH controls attached (button visible, bar gone). The
      * fields are only set once [WindowManager.addView] succeeds, so a failure is retried on
      * the next show instead of leaving a dead, never-attached window behind.
      */
     private fun ensureWindow() {
         if (container != null) return
+        measureSizes()
 
         val frame = FrameLayout(ctx)
         val button = FloatingButtonView(ctx).apply {
             setOnTouchListener(buttonTouchListener)
             // Play the on-screen reel/post (or, while a play is still searching, cancel
-            // it). The pill appears once Instagram's viewer opens.
+            // it). The bar appears once Instagram's viewer opens.
             setOnClickListener { onPlayPressed() }
         }
-        val pill = createPill()
+        val bar = createBar()
 
         loadPosition(windowManager.currentWindowMetrics.bounds)
 
@@ -228,9 +248,9 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
 
         // Both children attached once and kept — only their visibility changes.
         frame.addView(button)
-        frame.addView(pill)
+        frame.addView(bar)
         button.isVisible = true
-        pill.isVisible = false
+        bar.isVisible = false
         frame.isVisible = false // shown by show()
 
         val added = runCatching { windowManager.addView(frame, lp) }
@@ -241,7 +261,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         mode = Mode.BUTTON
         container = frame
         buttonView = button
-        pillView = pill
+        barView = bar
         params = lp
         Log.d(TAG, "overlay window created")
     }
@@ -283,22 +303,22 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         mode = target
         val width: Int
         val height: Int
-        if (target == Mode.PILL) {
-            val pill = pillView ?: return
-            pill.setReactionState(reaction)
-            pill.setEnds(hasNewer = hasNewer, hasOlder = hasOlder)
-            pill.isVisible = true
+        if (target == Mode.BAR) {
+            val bar = barView ?: return
+            bar.setReactionState(reaction)
+            bar.setEnds(hasNewer = hasNewer, hasOlder = hasOlder)
+            bar.isVisible = true
             buttonView?.isVisible = false
-            // The pill is wider than the button: measure it so it sits flush on the same edge.
-            pill.measure(
+            // The bar is wider than the button: measure it so it sits flush on the same edge.
+            bar.measure(
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
             )
-            width = pill.measuredWidth.coerceAtLeast(buttonSizePx)
-            height = pill.measuredHeight.orDefault(buttonSizePx)
+            width = bar.measuredWidth.coerceAtLeast(buttonSizePx)
+            height = bar.measuredHeight.orDefault(buttonSizePx)
         } else {
             buttonView?.isVisible = true
-            pillView?.isVisible = false
+            barView?.isVisible = false
             width = buttonSizePx
             height = buttonSizePx
         }
@@ -308,46 +328,11 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         bestEffort { windowManager.updateViewLayout(frame, lp) }
     }
 
-    /**
-     * Dev-only: draw (or move) the bounding box at absolute-screen [rect], or remove
-     * it when [rect] is null. Hosted in its own full-screen, non-touchable overlay
-     * window so it never affects the button/pill window or intercepts touches.
-     */
-    fun setDebugBox(rect: Rect?) {
-        if (rect == null) {
-            debugBoxView?.let { bestEffort { windowManager.removeView(it) } }
-            debugBoxView = null
-            return
-        }
-        val view = debugBoxView ?: run {
-            val box = DebugBoxView(ctx)
-            val bounds = windowManager.currentWindowMetrics.bounds
-            val lp = WindowManager.LayoutParams(
-                bounds.width(),
-                bounds.height(),
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT,
-            ).apply {
-                gravity = Gravity.TOP or Gravity.START
-                x = 0
-                y = 0
-            }
-            val added = runCatching { windowManager.addView(box, lp) }
-                .onFailure { Log.w(TAG, "debug box addView failed", it) }
-            if (added.isFailure) return
-            box.also { debugBoxView = it }
-        }
-        view.setBox(rect)
-    }
-
-    /** Drive the pill's reaction slot. */
+    /** Drive the bar's reaction slot. */
     fun setReactionState(state: Reaction) {
         reaction = state
         reactionPending = false
-        pillView?.setReactionState(state)
+        barView?.setReactionState(state)
         updateSpinner()
     }
 
@@ -357,11 +342,11 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         updateSpinner()
     }
 
-    /** Dim the pill's › / ‹ when nothing newer / older is known to exist. Hints only — both stay tappable. */
+    /** Mark the bar's → / ← when nothing newer / older is known to exist. Hints only — both stay tappable. */
     fun setEnds(hasNewer: Boolean, hasOlder: Boolean) {
         this.hasNewer = hasNewer
         this.hasOlder = hasOlder
-        pillView?.setEnds(hasNewer = hasNewer, hasOlder = hasOlder)
+        barView?.setEnds(hasNewer = hasNewer, hasOlder = hasOlder)
     }
 
     /** Forget the last item's reaction and ends — for a reel the user opened by hand. */
@@ -371,12 +356,12 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     }
 
     private val showSpinner = Runnable {
-        pillView?.setBusy(true)
+        barView?.setBusy(true)
         buttonView?.setBusy(true)
     }
 
     /**
-     * A navigation step is running. The pill's emoji slot (or the play button's ring) starts
+     * A navigation step is running. The bar's emoji slot (or the play button's ring) starts
      * spinning — but only if the step takes longer than [SPINNER_DELAY_MS], so quick steps
      * don't flash it.
      */
@@ -388,17 +373,17 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     private fun updateSpinner() {
         val frame = container ?: return
         frame.removeCallbacks(showSpinner)
-        if (reactionPending) pillView?.setBusy(true)
+        if (reactionPending) barView?.setBusy(true)
         if (navigating) {
-            if (pillView?.isBusy != true || buttonView?.isBusy != true) frame.postDelayed(showSpinner, SPINNER_DELAY_MS)
+            if (barView?.isBusy != true || buttonView?.isBusy != true) frame.postDelayed(showSpinner, SPINNER_DELAY_MS)
         } else {
             buttonView?.setBusy(false)
-            pillView?.setBusy(reactionPending)
+            barView?.setBusy(reactionPending)
         }
     }
 
     /**
-     * Screen rect of the visible, touchable control (button or pill), or null. The
+     * Screen rect of the visible, touchable control (button or bar), or null. The
      * Navigator keeps its injected taps out of it — they'd hit the control otherwise.
      */
     fun controlBoundsOnScreen(): Rect? {
@@ -410,28 +395,17 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
         return Rect(xy[0], xy[1], xy[0] + frame.width, xy[1] + frame.height)
     }
 
-    /** Dev-only: cycle the reaction slot through its three states for testing. */
-    fun cycleDemoReaction() {
-        val next = when (reaction) {
-            Reaction.None -> Reaction.Emoji("😍")
-            is Reaction.Emoji -> Reaction.UnknownReaction
-            Reaction.UnknownReaction -> Reaction.None
-        }
-        setReactionState(next)
-        Log.d(TAG, "demo reaction -> $next")
-    }
-
-    private fun createPill(): PillView = PillView(ctx).apply {
+    private fun createBar(): ControlBarView = ControlBarView(ctx).apply {
         // Forward/back delegate to the Navigator (wired by the service). The Navigator
         // emits the outcome haptic (tick on a real step, error on a no-op), so we don't
         // haptic those here. ✕ leaves the fullscreen viewer (back to the chat); the
         // overlay then auto-reverts to the play button when context → THREAD.
         onBackward = { onBackwardPressed() }
         onForward = { onForwardPressed() }
-        onCollapse = {
+        onClose = {
             if (onClosePressed()) Haptics.tick(this)
         }
-        // The pill is draggable just like the button: move on drag, snap to edge on release.
+        // The bar is draggable just like the button: move on drag, snap to edge on release.
         onDragDown = { rawX, rawY -> beginDrag(rawX, rawY) }
         onDragMove = { rawX, rawY -> dragTo(rawX, rawY) }
         onDragEnd = { snapToNearestEdge() }
@@ -440,7 +414,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     /**
      * Make the overlay window click-through (or not). The Navigator moves its injected
      * taps clear of the controls; only when a card is almost entirely under them does it
-     * turn this on, for that one tap, so the tap reaches Instagram instead of the pill.
+     * turn this on, for that one tap, so the tap reaches Instagram instead of the bar.
      *
      * Re-verify on a device whenever the window's alpha handling changes (opacity is now
      * the window's [WindowManager.LayoutParams.alpha]): an injected tap through this
@@ -468,7 +442,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
      */
     fun haptic(success: Boolean) {
         val visibleControl = container?.takeIf { it.isVisible }
-            ?.let { if (mode == Mode.PILL) pillView else buttonView }
+            ?.let { if (mode == Mode.BAR) barView else buttonView }
         val view = visibleControl ?: hapticAnchor() ?: return
         // post(): performHapticFeedback silently does nothing until the view is attached
         // to its window, which happens a frame after addView — a freshly created anchor
@@ -501,7 +475,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     }
 
     /** The user's opacity for the control currently shown (already clamped by prefs). */
-    private fun windowAlpha(): Float = if (mode == Mode.PILL) prefs.pillAlphaValue else prefs.buttonAlphaValue
+    private fun windowAlpha(): Float = if (mode == Mode.BAR) prefs.barAlphaValue else prefs.buttonAlphaValue
 
     /**
      * Apply the opacity as the WINDOW's alpha (see class doc). NOTE: after this change,
@@ -517,7 +491,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     }
 
     // ---------------------------------------------------------------------------
-    // Drag / tap / edge-snap (shared by the button and the pill)
+    // Drag / tap / edge-snap (shared by the button and the bar)
     // ---------------------------------------------------------------------------
 
     private var downParamX = 0
@@ -526,7 +500,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     private var downRawY = 0f
     private var dragging = false
 
-    // The button is a leaf View: detect drag-vs-tap inline. (The pill is a ViewGroup;
+    // The button is a leaf View: detect drag-vs-tap inline. (The bar is a ViewGroup;
     // it does its own drag detection and calls beginDrag/dragTo/snapToNearestEdge.)
     private val buttonTouchListener = View.OnTouchListener { view, event ->
         params ?: return@OnTouchListener false
@@ -585,9 +559,9 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     }
 
     /**
-     * Snap the dragged view (button or pill) to the nearest horizontal edge, animating its
+     * Snap the dragged view (button or bar) to the nearest horizontal edge, animating its
      * current-width X there, and persist the resting position as that edge plus the top as
-     * a fraction of the screen height — shared by the narrower button and the wider pill,
+     * a fraction of the screen height — shared by the narrower button and the wider bar,
      * which both sit flush on that edge (see [render]).
      */
     private fun snapToNearestEdge() {
@@ -631,7 +605,7 @@ class OverlayController(service: AccessibilityService, private val prefs: PrefsR
     companion object {
         private const val TAG = "ReelPilot"
 
-        /** A step must run this long before the pill shows its spinner. */
+        /** A step must run this long before the bar shows its spinner. */
         private const val SPINNER_DELAY_MS = 180L
 
         /** Default resting height (top of the control) as a fraction of the screen height. */

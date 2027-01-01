@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark in one colour for themed icons: the play triangle is cut out of its panel. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M41.5,36h25v36h-25z M48.5,43.5 L48.5,64.5 L62.5,54 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M37.50,52.27 L26.28,52.27 L30.19,48.25 L25.94,48.25 L20.50,54 L25.94,59.75 L30.19,59.75 L26.28,55.73 L37.50,55.73 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M70.50,52.27 L81.72,52.27 L77.81,48.25 L82.06,48.25 L87.50,54 L82.06,59.75 L77.81,59.75 L81.72,55.73 L70.50,55.73 Z" />
+</vector>

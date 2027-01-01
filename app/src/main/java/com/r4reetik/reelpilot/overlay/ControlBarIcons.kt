@@ -4,52 +4,67 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.os.SystemClock
 import android.view.View
 import android.widget.Button
+import androidx.core.content.ContextCompat
 import com.r4reetik.reelpilot.R
 import com.r4reetik.reelpilot.instagram.Reaction
+import com.r4reetik.reelpilot.ui.theme.SignArrow
 
 private const val WHITE = 0xFFFFFFFF.toInt()
 
 /**
- * Every tappable control in the pill is at least this big (Android's minimum touch
+ * Every tappable control in the bar is at least this big (Android's minimum touch
  * target); its glyph is drawn in a smaller box centred inside it.
  */
 private const val TOUCH_TARGET_DP = 48
 
-/** Translucent disc drawn behind a control while it's pressed — instant touch feedback. */
-private fun pressedPaint() = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    color = 0x33FFFFFF
-    style = Paint.Style.FILL
+/** Lighter panel drawn behind a control while it's pressed — instant touch feedback. */
+private class PressedPanel(context: Context) {
+    private val corner = 4f * context.resources.displayMetrics.density
+    private val inset = 4f * context.resources.displayMetrics.density
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x33FFFFFF
+        style = Paint.Style.FILL
+    }
+
+    fun draw(canvas: Canvas, view: View) {
+        if (!view.isPressed) return
+        canvas.drawRoundRect(inset, inset, view.width - inset, view.height - inset, corner, corner, paint)
+    }
 }
 
 /**
- * A left/right chevron used for the backward/forward controls. [dimmed] greys it out
- * (nothing further that way) without disabling it.
+ * The previous / next arrow, as on a direction sign. [atEnd] says nothing further is known that
+ * way: the arrow turns grey and runs into a bar, so it doesn't take colour vision to notice.
+ * It stays tappable.
  */
 @SuppressLint("ViewConstructor") // created in code only, never inflated from XML
-class ChevronView(context: Context, private val pointsLeft: Boolean) : View(context) {
+class ArrowView(context: Context, private val pointsLeft: Boolean) : View(context) {
 
-    var dimmed = false
+    var atEnd = false
         set(value) {
             if (field != value) {
                 field = value
+                stateDescription = if (value) {
+                    context.getString(if (pointsLeft) R.string.state_oldest else R.string.state_newest)
+                } else {
+                    null
+                }
                 invalidate()
             }
         }
 
-    private val sizePx = (TOUCH_TARGET_DP * resources.displayMetrics.density).toInt()
-    private val glyphPx = 40 * resources.displayMetrics.density
-    private val pressPaint = pressedPaint()
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = WHITE
-        style = Paint.Style.STROKE
-        strokeWidth = 2.4f * resources.displayMetrics.density
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-    }
+    private val density = resources.displayMetrics.density
+    private val sizePx = (TOUCH_TARGET_DP * density).toInt()
+    private val pressed = PressedPanel(context)
+    private val color = ContextCompat.getColor(context, R.color.sign_yellow)
+    private val endColor = ContextCompat.getColor(context, R.color.sign_grey_dim)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val path = Path()
 
     init {
         isClickable = true
@@ -68,15 +83,29 @@ class ChevronView(context: Context, private val pointsLeft: Boolean) : View(cont
     }
 
     override fun onDraw(canvas: Canvas) {
-        val g = glyphPx
-        val left = (width - g) / 2f
-        val top = (height - g) / 2f
-        if (isPressed) canvas.drawCircle(width / 2f, height / 2f, g / 2f, pressPaint)
-        paint.alpha = if (dimmed) DIMMED_ALPHA else 255
-        val tip = left + if (pointsLeft) g * 0.38f else g * 0.62f
-        val base = left + if (pointsLeft) g * 0.58f else g * 0.42f
-        canvas.drawLine(base, top + g * 0.30f, tip, top + g * 0.50f, paint)
-        canvas.drawLine(tip, top + g * 0.50f, base, top + g * 0.70f, paint)
+        pressed.draw(canvas, this)
+        paint.color = if (atEnd) endColor else color
+        val h = ARROW_HEIGHT_DP * density
+        // At the end the arrow gives up some length to the bar, so the two stay centred together.
+        val full = h * SignArrow.ASPECT
+        val bar = if (atEnd) END_BAR_DP * density else 0f
+        val w = full - bar * 1.6f
+        val start = (width - full) / 2f
+        val top = (height - h) / 2f
+        val left = if (pointsLeft) start + full - w else start
+        path.rewind()
+        SignArrow.trace(left, top, w, h, pointsLeft, path::moveTo, path::lineTo)
+        path.close()
+        canvas.drawPath(path, paint)
+        if (atEnd) {
+            val x = if (pointsLeft) start else start + full - bar
+            canvas.drawRect(x, top, x + bar, top + h, paint)
+        }
+    }
+
+    private companion object {
+        const val ARROW_HEIGHT_DP = 14f
+        const val END_BAR_DP = 3f
     }
 }
 
@@ -88,12 +117,12 @@ class CloseView(context: Context) : View(context) {
 
     private val sizePx = (TOUCH_TARGET_DP * resources.displayMetrics.density).toInt()
     private val glyphPx = 34 * resources.displayMetrics.density
-    private val pressPaint = pressedPaint()
+    private val pressed = PressedPanel(context)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFB9B9C0.toInt()
+        color = ContextCompat.getColor(context, R.color.sign_grey)
         style = Paint.Style.STROKE
-        strokeWidth = 2.2f * resources.displayMetrics.density
-        strokeCap = Paint.Cap.ROUND
+        strokeWidth = 2.4f * resources.displayMetrics.density
+        strokeCap = Paint.Cap.SQUARE
     }
 
     init {
@@ -116,7 +145,7 @@ class CloseView(context: Context) : View(context) {
         val g = glyphPx
         val left = (width - g) / 2f
         val top = (height - g) / 2f
-        if (isPressed) canvas.drawCircle(width / 2f, height / 2f, g / 2f, pressPaint)
+        pressed.draw(canvas, this)
         canvas.drawLine(left + g * 0.34f, top + g * 0.34f, left + g * 0.66f, top + g * 0.66f, paint)
         canvas.drawLine(left + g * 0.66f, top + g * 0.34f, left + g * 0.34f, top + g * 0.66f, paint)
     }
@@ -218,5 +247,4 @@ class ReactionSlotView(context: Context) : View(context) {
     }
 }
 
-private const val DIMMED_ALPHA = 80
 private const val SPIN_PERIOD_MS = 800L

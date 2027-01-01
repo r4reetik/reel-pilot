@@ -2,34 +2,35 @@ package com.r4reetik.reelpilot.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ---- Brand gradient stops ----------------------------------------------------
-// Original, Instagram-inspired (NOT Instagram's own assets). These appear ONLY
-// via [ReelPilotGradient] — i.e. on primary CTAs ([GradientButton]) and the
-// wordmark. Mirrored in res/values/colors.xml for the launcher mark.
-val BrandPurple = Color(0xFF6D2EF5)
-val BrandPink = Color(0xFFE3318E)
-val BrandOrange = Color(0xFFFF9A3E)
+// ---- Sign colours --------------------------------------------------------------
+// The design language is borrowed from airport taxiway signs (FAA AIM 2-3-9 and 2-3-10),
+// where a colour always means the same thing:
+//   black with yellow lettering   you are here       screen titles, the current step
+//   yellow with black lettering   this way           the action to take, back, previous, next
+//   red with white lettering      stop               something is wrong and needs you
+// Flat colour only: no gradients, no shadows. See docs/DESIGN.md.
+//
+// Mirrored in res/values/colors.xml for the icon and the floating controls, and checked
+// against WCAG 2.2 by PaletteContrastTest.
+val SignYellow = Color(0xFFFFC61A)
+val SignBlack = Color(0xFF17191B)
+val SignRed = Color(0xFFC4281C)
+val SignWhite = Color(0xFFFFFFFF)
 
-// A single solid brand pick for non-gradient accents (Material `primary`).
-val BrandPrimary = BrandPink
+// ---- Light page ----------------------------------------------------------------
+val PageLight = Color(0xFFFFFFFF)
+val TextLight = SignBlack
+val TextSecondaryLight = Color(0xFF4C5155)
+/** Edges and thumbs of controls: 3:1 or better, because you need them to see the control. */
+val ControlLight = Color(0xFF6A7075)
+/** Lines between rows. Decoration only, so they can be faint. */
+val RuleLight = Color(0xFFCFD3D6)
+val BlockLight = Color(0xFFF1F2F3)
 
-// BrandPink is only ~4.1:1 on white — short of the 4.5:1 that small text needs — and
-// Material uses `primary` for text (text/outlined buttons, step numbers, white text on the
-// current-step badge). So the LIGHT scheme's `primary` is this deeper shade of the same
-// pink (~5.2:1 on white, ~5:1 on #FAFAFA). The gradient keeps BrandPink, and so do the
-// non-text accents (switch tracks, sliders, the current-step border), via BrandPrimary.
-val BrandPinkText = Color(0xFFC9237E)
-
-// ---- Neutral light palette (clean, generous whitespace) ----------------------
-val SurfaceLight = Color(0xFFFFFFFF)
-val BackgroundLight = Color(0xFFFAFAFA)
-val OnSurfaceLight = Color(0xFF121212)
-val OnSurfaceVariantLight = Color(0xFF6B7280)
-val OutlineLight = Color(0xFFE5E7EB)
-
-// ---- Neutral dark palette ----------------------------------------------------
-val SurfaceDark = Color(0xFF1A1A1C)
-val BackgroundDark = Color(0xFF101012)
-val OnSurfaceDark = Color(0xFFF2F2F3)
-val OnSurfaceVariantDark = Color(0xFFA1A1AA)
-val OutlineDark = Color(0xFF2E2E32)
+// ---- Dark page -----------------------------------------------------------------
+val PageDark = SignBlack
+val TextDark = Color(0xFFF4F5F5)
+val TextSecondaryDark = Color(0xFFB4BABE)
+val ControlDark = Color(0xFF8A9196)
+val RuleDark = Color(0xFF3A3F43)
+val BlockDark = Color(0xFF24282B)

@@ -21,3 +21,13 @@
     public static int d(...);
     public static int i(...);
 }
+
+# app/build.gradle.kts leaves libandroidx.graphics.path.so out of the APK because nothing calls
+# it. This makes sure: if a path iterator is ever used (directly, or by a new Compose version),
+# the build fails here instead of the app crashing on Android 13. Then drop that exclusion.
+-checkdiscard class androidx.compose.ui.graphics.AndroidPathIterator
+
+# The one androidx.startup initializer left in the manifest; it's created by name. (The rule
+# androidx.startup ships, which keeps them all, is ignored in app/build.gradle.kts.) If a library
+# ever adds another, AppInvariantsTest fails: keep it here too, or remove it in the manifest.
+-keep class androidx.profileinstaller.ProfileInstallerInitializer { <init>(); }

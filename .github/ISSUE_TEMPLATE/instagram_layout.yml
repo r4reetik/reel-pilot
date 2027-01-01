@@ -52,10 +52,10 @@ body:
       label: What stopped working?
       options:
         - label: The play button doesn't appear in a DM chat
-        - label: The pill doesn't appear in the full-screen viewer
+        - label: The control bar doesn't appear in the full-screen viewer
         - label: Next / previous opens the wrong item, or nothing
         - label: Shared reels or posts are missed, or my own sent ones are included
-        - label: Reactions are wrong or missing on the pill
+        - label: Reactions are wrong or missing on the control bar
         - label: Group chats aren't recognized (or one-to-one chats look like groups)
         - label: Something else (describe below)
 

@@ -1,8 +1,8 @@
 Friends send you reels in an Instagram chat, and watching them means scrolling up, tapping one, going back, scrolling again… Reel Pilot turns that into Next and Previous.
 
 • Open a reel from any chat, then step to the next or previous one people shared with you. Each opens full screen.
-• Two control styles: a small floating button and pill you can drag anywhere, or your volume keys with nothing drawn on screen.
-• Tap › twice to skip ahead; the arrows dim when you reach the newest or oldest reel.
+• Two control styles: a small floating button and bar you can drag anywhere, or your volume keys with nothing drawn on screen.
+• Tap → twice to skip ahead; an arrow turns grey when you reach the newest or oldest reel.
 • Posts too, if you like: turn on "Detect posts" to step through shared posts as well.
 • "Unreacted only": in one-to-one chats, step through just the reels you haven't reacted to yet.
 • Only what was shared with you: reels you sent, quoted replies and story reactions are skipped.

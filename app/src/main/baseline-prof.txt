@@ -1,0 +1,5 @@
+# Code to compile ahead of time when the app is installed, instead of interpreting it at first.
+# The app is small, and its service runs all day next to a playing video, so: all of our own
+# code. AGP expands these rules and adds the ones Compose and AndroidX ship.
+HSPLcom/r4reetik/reelpilot/**;->**(**)**
+Lcom/r4reetik/reelpilot/**;

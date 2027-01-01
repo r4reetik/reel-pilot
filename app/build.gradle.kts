@@ -151,6 +151,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Its rule keeps every startup initializer, used or not, and with EmojiCompat's a lot
+            // of code that never runs. proguard-rules.pro keeps the one the manifest starts.
+            optimization { keepRules { ignoreFrom("androidx.startup:startup-runtime") } }
             if (releaseStorePath != null) signingConfig = signingConfigs.getByName("release")
         }
     }
@@ -170,6 +173,31 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true // exposes BuildConfig.DEBUG for the dev-only scan trigger
+    }
+
+    // The app is in English only. Without this, AndroidX's own strings come along in 80-odd
+    // languages, and TalkBack would mix them into English sentences.
+    androidResources {
+        localeFilters += "en"
+    }
+}
+
+// Release builds leave out files from libraries that nothing reads at run time. Debug builds keep
+// them, because Android Studio's Layout Inspector needs the .version files.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.resources.excludes.addAll(
+            "META-INF/*.version", // for Layout Inspector
+            "**/*.kotlin_builtins", // for kotlin-reflect, which isn't used
+            "DebugProbesKt.bin", // for the coroutines debugger
+            // Every AndroidX library is under the same Apache 2.0 license, and most bring a copy.
+            // One has to stay: it's in META-INF/androidx/collection/collection.
+            "META-INF/androidx/{annotation,lifecycle}/**/LICENSE.txt",
+            "META-INF/androidx/collection/collection-ktx/LICENSE.txt",
+        )
+        // Lets Compose walk a path on Android 13. R8 removes the only code that calls it, and
+        // `-checkdiscard` in proguard-rules.pro fails the build if that ever changes.
+        variant.packaging.jniLibs.excludes.add("**/libandroidx.graphics.path.so")
     }
 }
 
